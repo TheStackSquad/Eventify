@@ -13,10 +13,10 @@ import {
   transformEventToFormData,
   prepareEventPayload,
 } from "@/app/events/create-events/utils/eventTransformers";
-import serverEvent from "../../__fixtures__/server-event.fixture.json";
-import formCreate from "../../__fixtures__/form-create.fixture.json";
-import createSnapshot from "../../__fixtures__/payload-create.current.json";
-import updateSnapshot from "../../__fixtures__/payload-update.current.json";
+import serverEvent from "./fixtures/server-event.fixture.json";
+import formCreate from "./fixtures/form-create.fixture.json";
+import createSnapshot from "./fixtures/payload-create.current.json";
+import updateSnapshot from "./fixtures/payload-update.current.json";
 
 const OFFSET_MIN = new Date(2027, 0, 16, 12).getTimezoneOffset();
 const lagosIt = OFFSET_MIN === -60 ? it : it.skip;
