@@ -26,4 +26,4 @@ Status "Confirmed" means a check in this suite failed against the code on 2026-1
 | F419 | Med | Fixed | Failed logins for emails that do not exist write rows to login_attempts | AUTH-L3 |
 | F420 | Low | Fixed | AdminMiddleware compares errors with errors.Is on a fresh error, so a deleted admin gets 500 instead of 403 | AUTH-P |
 | F421 | Med | Suspected | Two simultaneous resets with one token can both succeed | AUTH-R |
-| F422 | Med | Suspected | refresh_tokens.parent_id is ON DELETE CASCADE: deleting an expired root token deletes its live descendants and logs the user out | AUTH-T |
+| F422 | Med | Fixed | refresh_tokens.parent_id is ON DELETE CASCADE: deleting an expired root token deletes its live descendants and logs the user out | AUTH-T15 |

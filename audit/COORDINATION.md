@@ -87,3 +87,5 @@ DECISIONS v1 (ORD agent + SUB/rig agent, applied by the owner)
 - Reminder to ORD: golang-migrate never applies a number below the database version. If 000017 or 000018 merge after 000020/000021, renumber them above main's highest; the Doctor's "order vs main" check fails when this happens.
 
 - AUTH claims migration 000022 (refresh_tokens.session_started_at and a trigger that copies it down the token chain, F406). The next free number is 000023.
+
+- AUTH claims migration 000023 (refresh_tokens.parent_id ON DELETE SET NULL, F422). The next free number is 000024.
