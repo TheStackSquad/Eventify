@@ -31,6 +31,7 @@ $AuthHints = @{
     'AUTH-P3' = 'An admin action must be refused for a customer before it runs.'
     'AUTH-P4' = 'An admin must reach the admin routes.'
     'AUTH-P5' = 'F420: AdminMiddleware compares the lookup error with errors.Is on a fresh errors.New, which never matches, so a user deleted after login gets a 500. The repository must return a shared ErrUserNotFound and the middleware must compare with it.'
+    'AUTH-T15' = 'F422: refresh_tokens.parent_id is ON DELETE CASCADE and the clean-up job in main.go deletes expired tokens. A rotated token always expires after its parent, so removing an expired parent deleted the live token below it and ended the session early. The foreign key must be ON DELETE SET NULL.'
     'AUTH-C1' = 'Session cookies must be HttpOnly with SameSite; the CSRF cookie must stay readable by the page.'
     'AUTH-C2' = 'F414: Secure depends on COOKIE_SECURE (default off). Production must set it, and logout must clear cookies with the same flags.'
     'AUTH-C3' = 'Authenticated state-changing routes must demand the X-CSRF-Token header.'
@@ -62,6 +63,7 @@ function Get-AuthClaims {
         @{ Text = 'Reusing an old refresh token ends the whole session, and simultaneous refreshes never split a session.'; Needs = @('AUTH-T8', 'AUTH-T11', 'AUTH-T12') }
         @{ Text = 'A refreshed session keeps the life it was given at login: 24 hours for a browser session, 30 days for "remember me".'; Needs = @('AUTH-T13', 'AUTH-T14') }
         @{ Text = 'Admin routes need a session and the admin role, and a deleted account is refused cleanly.'; Needs = @('AUTH-P1', 'AUTH-P2', 'AUTH-P3', 'AUTH-P4', 'AUTH-P5') }
+        @{ Text = 'The clean-up of old refresh tokens never ends a session that is still live.'; Needs = @('AUTH-T15') }
         @{ Text = 'Only the named website origin receives CORS permission.'; Needs = @('AUTH-E2', 'AUTH-E3') }
     )
 }
