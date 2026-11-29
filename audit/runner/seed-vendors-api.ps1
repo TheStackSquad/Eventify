@@ -167,6 +167,7 @@ if (-not $env:AUDIT_DB_URL) {
 # Auto-start check for PostgreSQL container on port 55432
 $dbHost = "127.0.0.1"
 $dbPort = 55432
+if ($env:AUDIT_DB_URL -match ':(\d+)/') { $dbPort = [int]$Matches[1] }   # the rig database port comes from AUDIT_DB_URL
 $connected = $false
 $maxRetries = 15
 $retryCount = 0
