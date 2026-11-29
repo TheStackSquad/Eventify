@@ -1,0 +1,40 @@
+{
+  "_meta": {
+    "note": "Generated from today's prepareEventPayload with TZ=Africa/Lagos. startDate/endDate are browser-zone dependent (D8). Built from code, NOT from a live capture.",
+    "tz": "Africa/Lagos"
+  },
+  "payload": {
+    "eventTitle": "Fixture Night Live",
+    "eventDescription": "A sanitized fixture event used by the characterization tests.",
+    "category": "Music",
+    "eventType": "physical",
+    "eventImage": "https://fixture.public.blob.vercel-storage.com/users/u/events/new/poster-AbC123.jpg",
+    "venueName": "Fixture Hall",
+    "venueAddress": "1 Test Street",
+    "city": "Lekki",
+    "state": "Lagos",
+    "country": "Nigeria",
+    "virtualPlatform": null,
+    "meetingLink": null,
+    "startDate": "2027-01-16T17:00:00.000Z",
+    "endDate": "2027-01-17T00:00:00.000Z",
+    "maxAttendees": null,
+    "tags": [],
+    "tickets": [
+      {
+        "id": "44444444-4444-4444-8444-444444444441",
+        "tierName": "General Admission",
+        "description": "",
+        "price": 7500,
+        "quantity": 100
+      },
+      {
+        "id": "temp-1700000000000",
+        "tierName": "Free Entry",
+        "description": "",
+        "price": 0,
+        "quantity": 20
+      }
+    ]
+  }
+}
