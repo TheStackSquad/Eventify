@@ -15,6 +15,7 @@
     "test:checkout": "jest src/__tests__/checkout --verbose",
     "test:vendors": "jest src/__tests__/vendors --verbose",
     "test:tickets": "jest src/__tests__/tickets --verbose",
+    "test:events": "jest src/__tests__/events --verbose",
     "test:api": "jest src/__tests__/api --verbose",
     "test:common": "jest src/__tests__/common --verbose",
     "lint": "eslint"

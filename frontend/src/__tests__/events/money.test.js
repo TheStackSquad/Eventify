@@ -8,7 +8,11 @@ import {
 
 describe("parseNairaToKobo", () => {
   it("converts typed naira to integer kobo with string math", () => {
-    expect(parseNairaToKobo("7500")).toEqual({ ok: true, kobo: 750000, error: null });
+    expect(parseNairaToKobo("7500")).toEqual({
+      ok: true,
+      kobo: 750000,
+      error: null,
+    });
     expect(parseNairaToKobo("7,500.5").kobo).toBe(750050);
     expect(parseNairaToKobo("₦ 2,500").kobo).toBe(250000);
     expect(parseNairaToKobo("0").kobo).toBe(0);

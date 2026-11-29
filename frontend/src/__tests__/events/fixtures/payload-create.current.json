@@ -1,7 +1,6 @@
 {
   "_meta": {
-    "note": "Generated from today's prepareEventPayload with TZ=Africa/Lagos. startDate/endDate are browser-zone dependent (D8). Built from code, NOT from a live capture.",
-    "tz": "Africa/Lagos"
+    "note": "Generated from prepareEventPayload after the M1-a time fix. Instants carry an explicit offset built from the event timezone, so this snapshot is the same in every browser zone. Built from code, not a live capture."
   },
   "payload": {
     "eventTitle": "Fixture Night Live",
@@ -16,8 +15,9 @@
     "country": "Nigeria",
     "virtualPlatform": null,
     "meetingLink": null,
-    "startDate": "2027-01-16T17:00:00.000Z",
-    "endDate": "2027-01-17T00:00:00.000Z",
+    "startDate": "2027-01-16T18:00:00+01:00",
+    "endDate": "2027-01-17T01:00:00+01:00",
+    "timezone": "Africa/Lagos",
     "maxAttendees": null,
     "tags": [],
     "tickets": [

@@ -7,12 +7,21 @@ import {
   fetchUserEventsApi,
   fetchAllEventsApi,
   fetchEventByIdApi,
+  fetchOwnerEventByIdApi,
   fetchEventAnalyticsApi,
   createEventApi,
   updateEventApi,
   deleteEventApi,
-  publishEventApi,
 } from "@/services/eventsApi";
+import {
+  ensureTransformedData,
+  isEventOwner,
+  retryDelay,
+  shouldRetryMutation,
+  shouldRetryQuery,
+} from "./eventsQueryHelpers";
+
+const IS_DEV = process.env.NODE_ENV === "development";
 
 // QUERY KEYS
 
@@ -24,6 +33,8 @@ export const eventKeys = {
   user: (userId) => [...eventKeys.users(), userId],
   details: () => [...eventKeys.all, "detail"],
   detail: (eventId) => [...eventKeys.details(), eventId],
+  // The owner's full view (what the edit form loads). Kept apart from the public detail cache.
+  ownerDetail: (eventId) => [...eventKeys.all, "owner-detail", eventId],
   analytics: (eventId) => [...eventKeys.all, "analytics", eventId],
 };
 
@@ -32,23 +43,15 @@ export const eventKeys = {
 const QUERY_CONFIG = {
   staleTime: 5 * 60 * 1000, // 5 minutes
   gcTime: 10 * 60 * 1000, // 10 minutes (formerly cacheTime)
-  retry: (failureCount, error) => {
-    // Don't retry auth errors
-    const status = error?.response?.status;
-    if (status === 401 || status === 403) {
-      return false;
-    }
-    // Retry network/server errors up to 2 times
-    return failureCount < 2;
-  },
-  retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 5000),
+  retry: shouldRetryQuery,
+  retryDelay,
 };
 
-const MUTATION_CONFIG = {
-  retry: 3,
-  retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 5000),
+// Update and delete are safe to repeat; retried only for network and 502/503/504 failures (never 4xx).
+const MUTATION_RETRY_CONFIG = {
+  retry: shouldRetryMutation,
+  retryDelay,
 };
-
 
 // QUERY HOOKS - PUBLIC & PROTECTED
 
@@ -74,39 +77,39 @@ export function useUserEvents(userId, isEnabled = true) {
   });
 }
 
-// Fetch single event by ID (PROTECTED - for editing)
+// Fetch single event by ID from the PUBLIC route (trimmed view).
 export function useEvent(eventId, options = {}) {
   return useQuery({
     queryKey: eventKeys.detail(eventId),
     queryFn: async () => {
       const response = await fetchEventByIdApi(eventId);
-
-      // Debug logging
-      if (process.env.NODE_ENV === "development") {
-        console.log("🔍 [useEvent] Raw API Response:", response);
-        // Check ticket prices from backend
-        if (response.tickets && response.tickets.length > 0) {
-          console.log("💰 [useEvent] Ticket Prices (should be in Naira):", 
-            response.tickets.map(t => ({ 
-              tier: t.tierName, 
-              price: t.price,
-              isFree: t.isFree 
-            }))
-          );
-        }
-      }
-
       // Transform the data (only structure, no price conversion)
-      const transformed = transformEventToFormData(response);
-
-      if (process.env.NODE_ENV === "development") {
-        console.log("✨ [useEvent] Transformed Data:", transformed);
-      }
-
-      return transformed;
+      return transformEventToFormData(response);
     },
     ...QUERY_CONFIG,
     staleTime: 60 * 60 * 1000, // 1 hour (events don't change often)
+    enabled: options.enabled !== undefined ? options.enabled : !!eventId,
+    ...options,
+  });
+}
+
+// Fetch the event for EDITING from the OWNER route (auth + ownership, full view).
+// Never served from a cache: sold counts and locks must be current, and the form
+// initialises only once from whatever this returns.
+export function useOwnerEvent(eventId, options = {}) {
+  return useQuery({
+    queryKey: eventKeys.ownerDetail(eventId),
+    queryFn: async () => {
+      const event = ensureTransformedData(
+        await fetchOwnerEventByIdApi(eventId),
+      );
+      if (!event) throw new Error("Event not found");
+      return event;
+    },
+    ...QUERY_CONFIG,
+    staleTime: 0,
+    gcTime: 0,
+    refetchOnMount: "always",
     enabled: options.enabled !== undefined ? options.enabled : !!eventId,
     ...options,
   });
@@ -128,44 +131,22 @@ export function useEventAnalytics(eventId, isEnabled = true) {
 // MUTATION HOOKS - ALL REQUIRE AUTHENTICATION
 
 //Create new event (PROTECTED)
+// No automatic retry: a retried create can make a duplicate event until the backend supports idempotency keys.
 export function useCreateEvent() {
   const queryClient = useQueryClient();
-  const { user } = useAuth();
 
   return useMutation({
     mutationFn: createEventApi,
-    ...MUTATION_CONFIG,
-    onMutate: async (newEventData) => {
-      if (process.env.NODE_ENV === "development") {
-        console.log("🎨 [useCreateEvent] Creating event:", {
-          title: newEventData.eventTitle,
-          userId: user?.id,
-        });
-      }
-    },
-    onSuccess: (serverResponse) => {
-      if (process.env.NODE_ENV === "development") {
-        console.log("✅ [useCreateEvent] Event created:", {
-          eventId: serverResponse?.id,
-          title: serverResponse?.eventTitle,
-        });
-      }
-
-      // 🔍 CRITICAL: Transform server response before caching
-      const transformed = ensureTransformedData(serverResponse);
-
-      // Invalidate list queries to refetch
+    retry: false,
+    onSuccess: () => {
+      // Refresh the lists. The create response is NOT cached as the event's detail: it carries no
+      // ticket tiers, so the edit page would have shown an event without tickets.
       queryClient.invalidateQueries({ queryKey: eventKeys.lists() });
       queryClient.invalidateQueries({ queryKey: eventKeys.users() });
-
-      // Cache the transformed event
-      if (transformed?.id) {
-        queryClient.setQueryData(eventKeys.detail(transformed.id), transformed);
-      }
     },
     onError: (error) => {
-      console.error("❌ [useCreateEvent] Failed:", {
-        message: error.message,
+      console.error("[useCreateEvent] Failed:", {
+        message: error.response?.data?.message || error.message,
         status: error.response?.status,
       });
     },
@@ -173,129 +154,40 @@ export function useCreateEvent() {
 }
 
 // update event (PROTECTED)
-
 export function useUpdateEvent() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async (variables) => {
-      console.group("🔧 [useUpdateEvent MutationFn]");
-      console.log("📤 Mutation variables received:", {
-        eventId: variables.eventId,
-        updatesKeys: Object.keys(variables.updates),
-      });
-
-      // Mapping Verification: We ensure we are logging 'tickets' 
-      // which is what prepareEventPayload generates
-      if (variables.updates.tickets) {
-        console.log("🎫 Mapping Verification (tickets):", {
-          count: variables.updates.tickets.length,
-          tiers: variables.updates.tickets.map((t, i) => ({
-            index: i,
-            id: t.id,
-            tierName: t.tierName, // Exact name check
-            price: t.price,
-            type: typeof t.price,
-            quantity: t.quantity,
-          })),
+    mutationFn: ({ eventId, updates }) => updateEventApi({ eventId, updates }),
+    ...MUTATION_RETRY_CONFIG,
+    // No optimistic update: the cache holds a form-shaped event and the payload is not form-shaped,
+    // so merging them corrupted it. The cache is replaced from the server's response instead.
+    onSuccess: (updatedEvent, variables) => {
+      const transformed = ensureTransformedData(updatedEvent);
+      if (transformed) {
+        queryClient.setQueryData(
+          eventKeys.ownerDetail(variables.eventId),
+          transformed,
+        );
+      } else {
+        queryClient.invalidateQueries({
+          queryKey: eventKeys.ownerDetail(variables.eventId),
         });
       }
-
-      try {
-        console.log("📡 Calling updateEventApi...");
-        const response = await updateEventApi({
-          eventId: variables.eventId,
-          updates: variables.updates,
-        });
-        
-        console.log("✅ updateEventApi response received");
-        console.groupEnd();
-        return response;
-      } catch (error) {
-        console.error("❌ updateEventApi error:", error.message);
-        if (error.config) {
-          console.error("Payload sent to server:", error.config.data);
-        }
-        console.groupEnd();
-        throw error;
-      }
-    },
-    ...MUTATION_CONFIG,
-    
-    onMutate: async (variables) => {
-      console.group("🔄 [useUpdateEvent onMutate]");
-      
-      // Cancel outgoing refetches so they don't overwrite optimistic update
-      await queryClient.cancelQueries({
+      queryClient.invalidateQueries({
         queryKey: eventKeys.detail(variables.eventId),
       });
-
-      // Snapshot the previous value
-      const previousEvent = queryClient.getQueryData(
-        eventKeys.detail(variables.eventId),
-      );
-
-      // Perform Optimistic Update
-      if (previousEvent) {
-        const updatedEvent = {
-          ...previousEvent,
-          ...variables.updates,
-          // Sync naming: if payload has 'tickets', update the local 'tickets'
-          tickets: variables.updates.tickets || previousEvent.tickets,
-          updatedAt: new Date().toISOString(),
-        };
-        
-        queryClient.setQueryData(eventKeys.detail(variables.eventId), updatedEvent);
-        console.log("✅ Optimistic data set in cache");
-      }
-
-      console.groupEnd();
-      return { previousEvent };
-    },
-    
-    onSuccess: (updatedEvent, variables) => {
-      console.group("✅ [useUpdateEvent onSuccess]");
-      
-      // Data Consistency Check
-      if (updatedEvent?.tickets && variables.updates.tickets) {
-        const match = updatedEvent.tickets[0]?.tierName === variables.updates.tickets[0]?.tierName;
-        console.log(`🎫 Data Integrity Check: ${match ? "PASSED" : "FAILED"}`);
-      }
-
-      // Update cache with the definitive server response
-      queryClient.setQueryData(
-        eventKeys.detail(variables.eventId),
-        updatedEvent,
-      );
-
-      // Invalidate related queries to trigger background refreshes
       queryClient.invalidateQueries({ queryKey: eventKeys.lists() });
       queryClient.invalidateQueries({ queryKey: eventKeys.users() });
-
-      console.groupEnd();
     },
-    
-    onError: (error, variables, context) => {
-      console.group("❌ [useUpdateEvent onError]");
-      
-      // Rollback to the previous state if the mutation fails
-      if (context?.previousEvent) {
-        console.log("🔄 Rolling back optimistic update...");
-        queryClient.setQueryData(
-          eventKeys.detail(variables.eventId),
-          context.previousEvent,
-        );
-      }
-
-      console.groupEnd();
-    },
-    
-    onSettled: (data, error, variables) => {
-      console.log("🏁 [useUpdateEvent onSettled] Sync complete for:", variables.eventId);
+    onError: (error) => {
+      console.error("[useUpdateEvent] Failed:", {
+        message: error.response?.data?.message || error.message,
+        status: error.response?.status,
+      });
     },
   });
 }
-
 
 //Delete event (PROTECTED)
 export function useDeleteEvent() {
@@ -303,67 +195,41 @@ export function useDeleteEvent() {
 
   return useMutation({
     mutationFn: deleteEventApi,
-    ...MUTATION_CONFIG,
-    onMutate: async (eventId) => {
-      if (process.env.NODE_ENV === "development") {
-        console.log("🗑️ [useDeleteEvent] Deleting event:", { eventId });
-      }
-
-      // Cancel outgoing refetches
-      await queryClient.cancelQueries({
-        queryKey: eventKeys.detail(eventId),
-      });
-
-      // Snapshot for rollback
-      const previousEvent = queryClient.getQueryData(eventKeys.detail(eventId));
-
-      return { previousEvent, eventId };
-    },
+    ...MUTATION_RETRY_CONFIG,
     onSuccess: (data, eventId) => {
-      if (process.env.NODE_ENV === "development") {
-        console.log("✅ [useDeleteEvent] Event deleted:", { eventId });
-      }
+      if (IS_DEV) console.log("[useDeleteEvent] Event deleted:", { eventId });
 
       // Remove from cache
       queryClient.removeQueries({ queryKey: eventKeys.detail(eventId) });
+      queryClient.removeQueries({ queryKey: eventKeys.ownerDetail(eventId) });
 
       // Invalidate lists to refetch
       queryClient.invalidateQueries({ queryKey: eventKeys.lists() });
       queryClient.invalidateQueries({ queryKey: eventKeys.users() });
     },
-    onError: (error, eventId, context) => {
-      console.error("❌ [useDeleteEvent] Failed:", {
+    onError: (error, eventId) => {
+      console.error("[useDeleteEvent] Failed:", {
         eventId,
-        message: error.message,
+        message: error.response?.data?.message || error.message,
+        status: error.response?.status,
       });
-
-      // Restore deleted event in cache
-      if (context?.previousEvent) {
-        queryClient.setQueryData(
-          eventKeys.detail(eventId),
-          context.previousEvent,
-        );
-      }
     },
   });
 }
 
-
-
 // UTILITY HOOKS
 
-// UTILITY HOOKS - FIXED VERSION
-
-//Check if current user owns the event
+// Check if current user owns the event.
+// NOTE: this reads the PUBLIC event, whose owner id is going away (contract: organizerId is not in the public view),
+// so do not rely on it for authorization; the server decides. It now compares organizerId (it used userId, which
+// the form-shaped event never had, so it was always false).
 export function useIsEventOwner(eventId) {
   const { user } = useAuth();
-  // Always call useEvent, but it will handle the enabled state internally
   const { data: event } = useEvent(eventId, {
-    enabled: !!eventId // Let useEvent handle the conditional
+    enabled: !!eventId,
   });
 
-  // Return early if no eventId or no event data
   if (!eventId || !event || !user) return false;
-  
-  return event.userId === user.id;
+
+  return isEventOwner(event, user);
 }

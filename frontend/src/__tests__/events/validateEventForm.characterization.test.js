@@ -39,49 +39,122 @@ describe("CHAR validateEventForm: what it lets through today", () => {
   });
 
   it("F514: a start date in the past is only caught when an end date is also set", () => {
-    expect(validateEventForm(base({ startDate: "2020-01-01" })).isValid).toBe(true);
-    const withEnd = validateEventForm(base({ startDate: "2020-01-01", endDate: "2020-01-02" }));
+    expect(validateEventForm(base({ startDate: "2020-01-01" })).isValid).toBe(
+      true,
+    );
+    const withEnd = validateEventForm(
+      base({ startDate: "2020-01-01", endDate: "2020-01-02" }),
+    );
     expect(keys(withEnd)).toEqual(["startDate"]);
   });
 
   it("E5-adjacent: a free tier (price 0) passes the client check", () => {
-    expect(validateEventForm(base({ tickets: [{ id: "a", tierName: "F", price: 0, quantity: 5 }] })).isValid).toBe(true);
+    expect(
+      validateEventForm(
+        base({ tickets: [{ id: "a", tierName: "F", price: 0, quantity: 5 }] }),
+      ).isValid,
+    ).toBe(true);
   });
 
   it("price as a text number passes (no type check)", () => {
-    expect(validateEventForm(base({ tickets: [{ id: "a", tierName: "F", price: "5000", quantity: 5 }] })).isValid).toBe(true);
+    expect(
+      validateEventForm(
+        base({
+          tickets: [{ id: "a", tierName: "F", price: "5000", quantity: 5 }],
+        }),
+      ).isValid,
+    ).toBe(true);
   });
 
   it("an upload preview alone counts as having an image", () => {
-    expect(validateEventForm(base({ eventImage: "", eventImagePreview: "blob:x" })).isValid).toBe(true);
+    expect(
+      validateEventForm(base({ eventImage: "", eventImagePreview: "blob:x" }))
+        .isValid,
+    ).toBe(true);
   });
 });
 
 describe("CHAR validateEventForm: the rules that do fire", () => {
   it("negative price, zero capacity, end before start, virtual without a link, no image", () => {
-    expect(keys(validateEventForm(base({ tickets: [{ id: "a", tierName: "F", price: -1, quantity: 5 }] })))).toContain("ticket_0_price");
-    expect(keys(validateEventForm(base({ tickets: [{ id: "a", tierName: "GA", price: 5, quantity: 0 }] })))).toContain("ticket_0_quantity");
-    expect(keys(validateEventForm(base({ endDate: futureDate(5) })))).toContain("endDate");
-    expect(keys(validateEventForm(base({ eventType: "virtual" })))).toContain("meetingLink");
-    expect(keys(validateEventForm(base({ eventImage: "" })))).toContain("eventImage");
+    expect(
+      keys(
+        validateEventForm(
+          base({
+            tickets: [{ id: "a", tierName: "F", price: -1, quantity: 5 }],
+          }),
+        ),
+      ),
+    ).toContain("ticket_0_price");
+    expect(
+      keys(
+        validateEventForm(
+          base({
+            tickets: [{ id: "a", tierName: "GA", price: 5, quantity: 0 }],
+          }),
+        ),
+      ),
+    ).toContain("ticket_0_quantity");
+    expect(keys(validateEventForm(base({ endDate: futureDate(5) })))).toContain(
+      "endDate",
+    );
+    expect(keys(validateEventForm(base({ eventType: "virtual" })))).toContain(
+      "meetingLink",
+    );
+    expect(keys(validateEventForm(base({ eventImage: "" })))).toContain(
+      "eventImage",
+    );
   });
 });
 
 describe("CHAR validateEventForm: edit-mode rules depend on initialData", () => {
   const initial = {
     startDate: "2030-01-01T10:00:00Z",
-    tickets: [{ id: "a", tierName: "GA", price: 5000, quantity: 10, soldCount: 4 }],
+    tickets: [
+      { id: "a", tierName: "GA", price: 5000, quantity: 10, soldCount: 4 },
+    ],
   };
 
   it("price locked on a tier with sales; capacity cannot drop below sold; a sold tier cannot be removed", () => {
-    expect(keys(validateEventForm(base({ tickets: [{ id: "a", tierName: "GA", price: 6000, quantity: 10 }] }), initial))).toContain("ticket_0_price");
-    expect(keys(validateEventForm(base({ tickets: [{ id: "a", tierName: "GA", price: 5000, quantity: 3 }] }), initial))).toContain("ticket_0_quantity");
-    expect(keys(validateEventForm(base({ tickets: [{ id: "b", tierName: "New", price: 5000, quantity: 3 }] }), initial))).toContain("tickets");
+    expect(
+      keys(
+        validateEventForm(
+          base({
+            tickets: [{ id: "a", tierName: "GA", price: 6000, quantity: 10 }],
+          }),
+          initial,
+        ),
+      ),
+    ).toContain("ticket_0_price");
+    expect(
+      keys(
+        validateEventForm(
+          base({
+            tickets: [{ id: "a", tierName: "GA", price: 5000, quantity: 3 }],
+          }),
+          initial,
+        ),
+      ),
+    ).toContain("ticket_0_quantity");
+    expect(
+      keys(
+        validateEventForm(
+          base({
+            tickets: [{ id: "b", tierName: "New", price: 5000, quantity: 3 }],
+          }),
+          initial,
+        ),
+      ),
+    ).toContain("tickets");
   });
 
   it("U-bug: ANY non-null initialData switches the validator into edit mode (create mode passes INITIAL_FORM_DATA)", () => {
-    const createModeInitial = { tickets: [{ id: "a", price: 5000, soldCount: 2 }] };
-    const r = validateEventForm(base({ tickets: [{ id: "a", tierName: "GA", price: 1, quantity: 10 }] }), createModeInitial);
+    const createModeInitial = {
+      tickets: [{ id: "a", price: 5000, soldCount: 2 }],
+    };
+    const r = validateEventForm(
+      base({ tickets: [{ id: "a", tierName: "GA", price: 1, quantity: 10 }] }),
+      createModeInitial,
+    );
     expect(keys(r)).toContain("ticket_0_price");
   });
 
