@@ -1,15 +1,32 @@
 // frontend/src/app/events/create-events/utils/eventTransformers.js
+import {
+  DEFAULT_TIME_ZONE,
+  isValidTimeZone,
+  instantToZonedParts,
+  zonedWallClockToRfc3339,
+} from "./eventTime";
+
+const FORM_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+// A form-shaped object has a plain date ("2027-01-16") AND a separate startTime.
+// Converting one of those a second time would corrupt the times (E12), so the
+// transformer returns it unchanged.
+const isFormShaped = (event) =>
+  typeof event?.startTime === "string" && FORM_DATE.test(String(event.startDate || ""));
 
 /**
  * Transforms Backend Event data into the shape required by the React Form.
  * Maps Go Model JSON tags -> Frontend Form Field Names.
+ * Dates and times are split in the EVENT's own time zone (never the browser's).
+ * Idempotent: an already-transformed form object comes back unchanged (E12).
  */
 export const transformEventToFormData = (event) => {
   if (!event) return null;
+  if (isFormShaped(event)) return event;
 
-  // Split ISO date-time into parts for the form inputs
-  const start = event.startDate ? new Date(event.startDate) : null;
-  const end = event.endDate ? new Date(event.endDate) : null;
+  const timeZone = isValidTimeZone(event.timezone) ? event.timezone : DEFAULT_TIME_ZONE;
+  const start = instantToZonedParts(event.startDate, timeZone);
+  const end = instantToZonedParts(event.endDate, timeZone);
 
   return {
     // Identity
@@ -22,11 +39,12 @@ export const transformEventToFormData = (event) => {
     category: event.category || "",
     eventType: event.eventType || "physical",
 
-    // Dates & Times
-    startDate: start ? start.toISOString().split("T")[0] : "",
-    startTime: start ? start.toTimeString().slice(0, 5) : "",
-    endDate: end ? end.toISOString().split("T")[0] : "",
-    endTime: end ? end.toTimeString().slice(0, 5) : "",
+    // Dates & Times (wall clock in the event's zone)
+    timezone: timeZone,
+    startDate: start ? start.date : "",
+    startTime: start ? start.time : "",
+    endDate: end ? end.date : "",
+    endTime: end ? end.time : "",
 
     // Location
     venueName: event.venueName || "",
@@ -57,21 +75,19 @@ export const transformEventToFormData = (event) => {
     maxAttendees: Number(event.maxAttendees || 0),
   };
 };
+
 /**
  * Transforms Form/UI data into the JSON payload the Go Backend expects.
+ * @param formData  the wizard's form state
+ * @param imageUrl  the URL of an image uploaded during this submit; it wins over formData.eventImage (E7)
  */
-export function prepareEventPayload(formData) {
-  // Helper to combine date and time strings back into an ISO string for Go time.Time
-  const combineDateTime = (date, time) => {
-    if (!date) return null;
-    try {
-      return time
-        ? new Date(`${date}T${time}`).toISOString()
-        : new Date(date).toISOString();
-    } catch (e) {
-      return new Date(date).toISOString();
-    }
-  };
+export function prepareEventPayload(formData, imageUrl) {
+  const timeZone = isValidTimeZone(formData.timezone) ? formData.timezone : DEFAULT_TIME_ZONE;
+
+  // Instants are built from the event's zone and carry an explicit offset (RFC 3339).
+  // A missing start time means 00:00; a missing end time means the end of that day.
+  const startDate = zonedWallClockToRfc3339(formData.startDate, formData.startTime || "00:00", timeZone);
+  const endDate = zonedWallClockToRfc3339(formData.endDate, formData.endTime || "23:59", timeZone);
 
   return {
     organizerId: formData.organizerId,
@@ -79,7 +95,7 @@ export function prepareEventPayload(formData) {
     eventDescription: formData.eventDescription,
     category: formData.category,
     eventType: formData.eventType,
-    eventImage: formData.eventImage, // Maps to EventImageURL via json:"eventImage"
+    eventImage: typeof imageUrl === "string" && imageUrl ? imageUrl : formData.eventImage, // Maps to EventImageURL via json:"eventImage"
     venueName: formData.venueName || null,
     venueAddress: formData.venueAddress || null,
     city: formData.city || null,
@@ -87,8 +103,9 @@ export function prepareEventPayload(formData) {
     country: formData.country || null,
     virtualPlatform: formData.virtualPlatform || null,
     meetingLink: formData.meetingLink || null,
-    startDate: combineDateTime(formData.startDate, formData.startTime),
-    endDate: combineDateTime(formData.endDate, formData.endTime),
+    startDate,
+    endDate,
+    timezone: timeZone,
     maxAttendees: formData.maxAttendees ? Number(formData.maxAttendees) : null,
     tags: formData.tags || [],
 
@@ -143,7 +160,7 @@ export const getFieldLockStatus = (tickets = []) => {
     venueFields: hasTicketsSold,
     paystackSubaccount: hasTicketsSold,
     lockReason: hasTicketsSold
-      ? "These fields cannot be modified because tickets have already been sold"
+      ? "These fields cannot be modified because tickets have been sold"
       : null,
   };
 };

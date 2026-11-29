@@ -18,8 +18,7 @@
     "test:events": "jest src/__tests__/events --verbose",
     "test:api": "jest src/__tests__/api --verbose",
     "test:common": "jest src/__tests__/common --verbose",
-    "lint": "eslint",
-    "test:events": "jest src/__tests__/events --verbose"
+    "lint": "eslint"
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.9.0",

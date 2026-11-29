@@ -1,18 +1,8 @@
 // frontend/src/services/eventsApi.js
 import backendInstance from "@/axiosConfig/axios";
 import { API_ENDPOINTS } from "@/utils/constants/globalConstants";
-import {
-  prepareEventPayload,
-  // normalizeEventResponse,
-} from "@/app/events/create-events/utils/eventTransformers";
 
-const getCookie = (name) => {
-  if (typeof document === "undefined") return "";
-  const cookie = document.cookie
-    .split("; ")
-    .find((c) => c.startsWith(`${name}=`));
-  return cookie ? cookie.split("=")[1] : "";
-};
+const IS_DEV = process.env.NODE_ENV === "development";
 
 const normalizeEventsResponse = (axiosResponse) => {
   const responseData = axiosResponse.data;
@@ -22,8 +12,13 @@ const normalizeEventsResponse = (axiosResponse) => {
   return [];
 };
 
-const normalizeEventResponse = (axiosResponse) => {
-  const responseData = axiosResponse.data;
+// Accepts an AXIOS response (not the body). Handles every shape the backend uses:
+//   { status, data: { event } }   the contract shape
+//   { message, event }            today's update handler
+//   { message, data: { event } }  today's create handler
+//   the event object itself       today's GET handlers
+export const normalizeEventResponse = (axiosResponse) => {
+  const responseData = axiosResponse?.data;
   if (responseData?.data?.event) return responseData.data.event;
   if (responseData?.event) return responseData.event;
   if (responseData?.data) return responseData.data;
@@ -38,6 +33,14 @@ const normalizeAnalyticsResponse = (axiosResponse) => {
   return responseData || {};
 };
 
+// Fills ":eventId" (and the older ":id") in an endpoint template.
+export const buildEventUrl = (template, eventId) =>
+  template.replace(":eventId", encodeURIComponent(eventId)).replace(":id", encodeURIComponent(eventId));
+
+const assertEventId = (eventId, message = "Event ID is required") => {
+  if (!eventId || eventId === "undefined") throw new Error(message);
+};
+
 export async function createEventApi(eventData) {
   try {
     const response = await backendInstance.post(
@@ -46,7 +49,7 @@ export async function createEventApi(eventData) {
     );
     return normalizeEventResponse(response);
   } catch (error) {
-    console.error("[createEventApi]", error.response?.data || error.message);
+    console.error("[createEventApi]", error.response?.data?.message || error.message);
     throw error;
   }
 }
@@ -61,7 +64,7 @@ export async function fetchAllEventsApi({ limit = 8, offset = 0 } = {}) {
     params: { limit, offset },
   });
 
-  // Return both fields — eventsPageClient reads total to drive hasMore
+  // Return both fields: eventsPageClient reads total to drive hasMore
   const raw = response.data;
   return {
     events: raw?.data?.events ?? raw?.events ?? [],
@@ -69,60 +72,58 @@ export async function fetchAllEventsApi({ limit = 8, offset = 0 } = {}) {
   };
 }
 
+// PUBLIC detail route (no auth, trimmed view in the contract).
 export async function fetchEventByIdApi(eventId) {
-  if (!eventId) throw new Error("Event ID is required");
-  const endpoint = API_ENDPOINTS.EVENTS.GET_BY_ID.replace(":eventId", eventId);
+  assertEventId(eventId);
+  const endpoint = buildEventUrl(API_ENDPOINTS.EVENTS.GET_BY_ID, eventId);
+  const response = await backendInstance.get(endpoint);
+  return normalizeEventResponse(response);
+}
+
+// OWNER detail route (auth + ownership; the full view the edit form needs).
+// The path is the same as UPDATE: GET and PATCH/PUT share /api/events/:eventId.
+export async function fetchOwnerEventByIdApi(eventId) {
+  assertEventId(eventId);
+  const endpoint = buildEventUrl(API_ENDPOINTS.EVENTS.UPDATE, eventId);
   const response = await backendInstance.get(endpoint);
   return normalizeEventResponse(response);
 }
 
 export async function fetchEventAnalyticsApi(eventId) {
-  if (!eventId) throw new Error("Event ID is required");
-  const endpoint = API_ENDPOINTS.EVENTS.ANALYTICS.replace(":eventId", eventId);
+  assertEventId(eventId);
+  const endpoint = buildEventUrl(API_ENDPOINTS.EVENTS.ANALYTICS, eventId);
   const response = await backendInstance.get(endpoint);
   return normalizeAnalyticsResponse(response);
 }
 
+// `updates` is the payload ALREADY built by prepareEventPayload (useEventSubmission does that);
+// it is sent as-is. (It used to be prepared a second time here.)
 export async function updateEventApi({ eventId, updates }) {
-  // 1. Validation Guard
-  if (!eventId || eventId === "undefined") {
-    throw new Error("Invalid event ID provided to updateEventApi");
-  }
+  assertEventId(eventId, "Invalid event ID provided to updateEventApi");
 
-  console.group("📡 [API Request] updateEventApi");
-
+  const endpoint = buildEventUrl(API_ENDPOINTS.EVENTS.UPDATE, eventId);
   try {
-    // 2. THE FIX: Apply the mapping logic here
-    // This ensures 'tierName' in UI maps to 'tierName' in Go JSON tag
-    // and 'quantity' maps to 'quantity' (Capacity in Go struct)
-    const sanitizedPayload = prepareEventPayload(updates);
-
-    const endpoint = API_ENDPOINTS.EVENTS.UPDATE.replace(":eventId", eventId);
-
-    console.log("📤 Sending Mapping-Verified Payload:", sanitizedPayload);
-
-    // 3. Execute PUT request to Go Gin Server
-    const response = await backendInstance.put(endpoint, sanitizedPayload);
-
-    // 4. Normalize the response
-    // Converts Go's response (with potential nulls) into clean UI data
-    const normalizedData = normalizeEventResponse(response.data);
-
-    console.log("✅ Received & Normalized Response:", normalizedData);
-    console.groupEnd();
-
-    return normalizedData;
+    if (IS_DEV) console.log("[updateEventApi] PUT", endpoint, Object.keys(updates || {}));
+    const response = await backendInstance.put(endpoint, updates);
+    return normalizeEventResponse(response); // the AXIOS response, so every body shape works (E10)
   } catch (error) {
-    console.error("❌ API Error in updateEventApi:", error);
-    console.groupEnd();
+    console.error("[updateEventApi]", error.response?.data?.message || error.message);
     throw error;
   }
 }
 
+// Delete: fills ":eventId" (the constant's placeholder; the old code replaced ":id" and sent a literal URL, E9).
+// A 404 means the event is already gone, which is what the caller wanted.
 export async function deleteEventApi(eventId) {
-  const endpoint = API_ENDPOINTS.EVENTS.DELETE.replace(":id", eventId);
-  await backendInstance.delete(endpoint);
-  return { eventId };
+  assertEventId(eventId, "Event ID is required to delete an event");
+  const endpoint = buildEventUrl(API_ENDPOINTS.EVENTS.DELETE, eventId);
+  try {
+    await backendInstance.delete(endpoint);
+    return { eventId };
+  } catch (error) {
+    if (error.response?.status === 404) return { eventId, alreadyDeleted: true };
+    throw error;
+  }
 }
 
 export async function searchEventsApi(query) {
@@ -134,7 +135,7 @@ export async function searchEventsApi(query) {
     });
     return response.data;
   } catch (error) {
-    console.error("[searchEventsApi]", error);
+    console.error("[searchEventsApi]", error.message);
     return { dbResults: [], aiSuggestions: [] };
   }
 }
