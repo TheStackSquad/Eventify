@@ -1,5 +1,3 @@
-// src/utils/money.js
-
 // frontend/src/utils/money.js
 //
 // Kobo-safe money helpers for the event/ticket forms.
