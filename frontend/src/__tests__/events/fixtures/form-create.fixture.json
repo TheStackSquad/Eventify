@@ -1,0 +1,43 @@
+{
+  "eventTitle": "Fixture Night Live",
+  "eventDescription": "A sanitized fixture event used by the characterization tests.",
+  "category": "Music",
+  "eventType": "physical",
+  "startDate": "2027-01-16",
+  "startTime": "18:00",
+  "endDate": "2027-01-17",
+  "endTime": "01:00",
+  "timezone": "Africa/Lagos",
+  "venueName": "Fixture Hall",
+  "venueAddress": "1 Test Street",
+  "city": "Lekki",
+  "state": "Lagos",
+  "country": "Nigeria",
+  "virtualPlatform": "",
+  "meetingLink": "",
+  "tickets": [
+    {
+      "id": "44444444-4444-4444-8444-444444444441",
+      "tierName": "General Admission",
+      "price": 7500,
+      "quantity": 100,
+      "soldCount": 0,
+      "isFree": false,
+      "description": ""
+    },
+    {
+      "id": "temp-1700000000000",
+      "tierName": "Free Entry",
+      "price": 0,
+      "quantity": 20,
+      "soldCount": 0,
+      "isFree": true,
+      "description": ""
+    }
+  ],
+  "paystackSubaccountCode": "ACCT_fixture001",
+  "eventImage": "https://fixture.public.blob.vercel-storage.com/users/u/events/new/poster-AbC123.jpg",
+  "eventImagePreview": "https://fixture.public.blob.vercel-storage.com/users/u/events/new/poster-AbC123.jpg",
+  "tags": [],
+  "maxAttendees": ""
+}
