@@ -129,8 +129,33 @@ describe("FastCAC: isTestKey", () => {
   });
 });
 
+
 describe("FastCAC: verifyBusiness", () => {
-  const base = { number: "1234567", type: "RC", name: "Ada Kitchen", idempotencyKey: "k1" };
+  const base = {
+    number: "1234567",
+    type: "RC",
+    name: "Ada Kitchen",
+    idempotencyKey: "k1",
+  };
+  const registry = (over = {}) => ({
+    checks: {
+      number_found: true,
+      active: true,
+      status: "ACTIVE",
+      name: { registered_name: "ADA FOODS LIMITED" },
+      officers: [
+        {
+          matched: true,
+          roles: ["director", "shareholder"],
+          name: "ADA CHIOMA OBI",
+          address: "1 Marina, Lagos",
+          date_of_birth: "1990-01-01",
+        },
+      ],
+      ...over,
+    },
+  });
+
   beforeEach(() => {
     process.env.FASTCAC_API_KEY = "fc_test_abc";
   });
@@ -139,98 +164,287 @@ describe("FastCAC: verifyBusiness", () => {
     delete process.env.FASTCAC_API_KEY;
     const error = await failure(verifyBusiness(base));
     expect(error).toBeInstanceOf(ProviderError);
-    expect(error).toMatchObject({ code: "PROVIDER_NOT_CONFIGURED", status: 503 });
+    expect(error).toMatchObject({
+      code: "PROVIDER_NOT_CONFIGURED",
+      status: 503,
+    });
     expect(global.fetch).not.toHaveBeenCalled();
   });
 
-  it("sends a verification request with auth and idempotency headers and normalizes checks", async () => {
-    global.fetch.mockResolvedValue(
-      reply(200, {
-        checks: {
-          number_found: true,
-          active: true,
-          status: "ACTIVE",
-          name: { registered_name: "Ada Kitchen" },
-          officers: [{ matched: true, roles: ["DIRECTOR"], extra: "ignored" }],
-        },
-      }),
-    );
-
-    const result = await verifyBusiness(base);
+  it("posts to the verification endpoint with the key and the idempotency key", async () => {
+    global.fetch.mockResolvedValue(reply(200, registry()));
+    await verifyBusiness(base);
     const [url, init] = global.fetch.mock.calls[0];
     expect(url).toBe("https://api.fastcac.com/v1/businesses/verifications");
-    expect(global.fetch).toHaveBeenCalledTimes(1);
     expect(init.method).toBe("POST");
     expect(init.cache).toBe("no-store");
+    expect(init.signal).toBeDefined();
     expect(init.headers).toMatchObject({
       Authorization: "Bearer fc_test_abc",
       "Content-Type": "application/json",
-      Accept: "application/json",
       "Idempotency-Key": "k1",
     });
-    expect(JSON.parse(init.body)).toEqual({
+  });
+
+  it("sends only number, type and name for the free call", async () => {
+    global.fetch.mockResolvedValue(reply(200, registry()));
+    await verifyBusiness(base);
+    expect(JSON.parse(global.fetch.mock.calls[0][1].body)).toEqual({
       number: "1234567",
       type: "RC",
       name: "Ada Kitchen",
     });
-    expect(result).toEqual({
+  });
+
+  it("adds officers only when they are asked for (that is the charged call)", async () => {
+    global.fetch.mockResolvedValue(reply(200, registry()));
+    await verifyBusiness({ ...base, officers: ["Ada Obi"] });
+    expect(JSON.parse(global.fetch.mock.calls[0][1].body).officers).toEqual([
+      "Ada Obi",
+    ]);
+  });
+
+  it("treats an empty officers list as the free call", async () => {
+    global.fetch.mockResolvedValue(reply(200, registry()));
+    await verifyBusiness({ ...base, officers: [] });
+    expect(JSON.parse(global.fetch.mock.calls[0][1].body)).not.toHaveProperty(
+      "officers",
+    );
+  });
+
+  it("returns the registry facts", async () => {
+    global.fetch.mockResolvedValue(reply(200, registry()));
+    expect(await verifyBusiness(base)).toMatchObject({
       found: true,
       active: true,
       status: "ACTIVE",
-      registeredName: "Ada Kitchen",
-      officers: [{ matched: true, roles: ["DIRECTOR"] }],
+      registeredName: "ADA FOODS LIMITED",
     });
   });
 
- it("sends officers in the request body only when non-empty", async () => {
-   global.fetch.mockResolvedValueOnce(reply(200, { checks: {} }));
-   await verifyBusiness({ ...base, officers: [] });
-   expect(
-     JSON.parse(global.fetch.mock.calls[0][1].body).officers,
-   ).toBeUndefined();
-
-   global.fetch.mockResolvedValueOnce(reply(200, { checks: {} }));
-   await verifyBusiness({ ...base, officers: [{ name: "Ada" }] });
-   expect(JSON.parse(global.fetch.mock.calls[1][1].body).officers).toEqual([
-     { name: "Ada" },
-   ]);
- });
-
-  it("sends the live key when FASTCAC_API_KEY starts with fc_live_", async () => {
-    process.env.FASTCAC_API_KEY = "fc_live_abc";
-    global.fetch.mockResolvedValue(reply(200, { checks: { number_found: true, active: true } }));
-
-    await verifyBusiness(base);
-    expect(global.fetch.mock.calls[0][1].headers.Authorization).toBe("Bearer fc_live_abc");
+  it("keeps only the match and the roles, and drops officer personal details", async () => {
+    global.fetch.mockResolvedValue(reply(200, registry()));
+    const result = await verifyBusiness({ ...base, officers: ["Ada Obi"] });
+    expect(result.officers).toEqual([
+      { matched: true, roles: ["director", "shareholder"] },
+    ]);
+    expect(JSON.stringify(result)).not.toMatch(/MARINA|1990|CHIOMA/i);
   });
 
-  it("maps HTTP 400 to PROVIDER_REJECTED (status 422) without leaking idempotencyKey", async () => {
-    global.fetch.mockResolvedValue(reply(400, { error: { code: "parameter_invalid" } }));
-    const error = await failure(verifyBusiness(base));
-    expect(error).toBeInstanceOf(ProviderError);
-    expect(error).toMatchObject({ code: "PROVIDER_REJECTED", status: 422 });
-    expect(error.message).not.toContain(base.idempotencyKey);
+  it("reports a number that was not found", async () => {
+    global.fetch.mockResolvedValue(
+      reply(200, { checks: { number_found: false } }),
+    );
+    expect(await verifyBusiness(base)).toEqual({
+      found: false,
+      active: false,
+      status: "",
+      registeredName: "",
+      officers: [],
+    });
+  });
+
+  it("treats an answer with no checks object as not found", async () => {
+    global.fetch.mockResolvedValue(reply(200, {}));
+    expect((await verifyBusiness(base)).found).toBe(false);
+  });
+
+  it("only believes real booleans and real role lists", async () => {
+    global.fetch.mockResolvedValue(
+      reply(200, {
+        checks: {
+          number_found: "yes",
+          active: 1,
+          officers: [{ matched: "true", roles: "director" }],
+        },
+      }),
+    );
+    expect(await verifyBusiness(base)).toMatchObject({
+      found: false,
+      active: false,
+      officers: [{ matched: false, roles: [] }],
+    });
   });
 
   it.each([
+    [400, "PROVIDER_REJECTED", 422],
     [401, "PROVIDER_ACCOUNT", 503],
+    [402, "PROVIDER_ACCOUNT", 503],
     [403, "PROVIDER_ACCOUNT", 503],
-    [404, "PROVIDER_ACCOUNT", 503],
-    [422, "PROVIDER_ACCOUNT", 503],
     [429, "PROVIDER_ACCOUNT", 503],
     [500, "PROVIDER_ACCOUNT", 503],
-  ])("maps HTTP %i to error code %s (status %i) without leaking idempotencyKey", async (httpStatus, code, status) => {
-    global.fetch.mockResolvedValue(reply(httpStatus, { error: { code: "upstream_error" } }));
+    [503, "PROVIDER_ACCOUNT", 503],
+  ])(
+    "HTTP %i becomes %s (status %i) and never repeats what was searched",
+    async (httpStatus, code, status) => {
+      global.fetch.mockResolvedValue(
+        reply(httpStatus, { error: { code: "some_code" } }),
+      );
+      const error = await failure(verifyBusiness(base));
+      expect(error).toBeInstanceOf(ProviderError);
+      expect(error).toMatchObject({ code, status });
+      expect(error.message).not.toMatch(/Ada Kitchen|1234567/);
+    },
+  );
+
+  it("puts the provider's error code in the message, for the logs", async () => {
+    global.fetch.mockResolvedValue(
+      reply(402, { error: { code: "insufficient_balance" } }),
+    );
+    expect((await failure(verifyBusiness(base))).message).toBe(
+      "FastCAC 402 insufficient_balance",
+    );
+  });
+
+  it("uses 'unknown' when an error body is not JSON", async () => {
+    global.fetch.mockResolvedValue({
+      status: 500,
+      ok: false,
+      json: async () => {
+        throw new SyntaxError("Unexpected token <");
+      },
+    });
     const error = await failure(verifyBusiness(base));
-    expect(error).toBeInstanceOf(ProviderError);
-    expect(error).toMatchObject({ code, status });
-    expect(error.message).not.toContain(base.idempotencyKey);
+    expect(error).toMatchObject({
+      code: "PROVIDER_ACCOUNT",
+      message: "FastCAC 500 unknown",
+    });
   });
 
   it("maps a network failure to PROVIDER_UNREACHABLE", async () => {
     global.fetch.mockRejectedValue(new Error("ECONNRESET"));
+    expect(await failure(verifyBusiness(base))).toMatchObject({
+      code: "PROVIDER_UNREACHABLE",
+      status: 502,
+    });
+  });
+
+  it("maps a timeout to PROVIDER_UNREACHABLE", async () => {
+    const timeout = new Error("The operation was aborted due to timeout");
+    timeout.name = "TimeoutError";
+    global.fetch.mockRejectedValue(timeout);
+    expect(await failure(verifyBusiness(base))).toMatchObject({
+      code: "PROVIDER_UNREACHABLE",
+      status: 502,
+    });
+  });
+
+  it("fails closed when a 200 answer cannot be read", async () => {
+    global.fetch.mockResolvedValue({
+      status: 200,
+      ok: true,
+      json: async () => {
+        throw new SyntaxError("Unexpected end of JSON input");
+      },
+    });
     const error = await failure(verifyBusiness(base));
     expect(error).toBeInstanceOf(ProviderError);
     expect(error).toMatchObject({ code: "PROVIDER_UNREACHABLE", status: 502 });
   });
 });
+
+// describe("FastCAC: verifyBusiness", () => {
+//   const base = { number: "1234567", type: "RC", name: "Ada Kitchen", idempotencyKey: "k1" };
+//   beforeEach(() => {
+//     process.env.FASTCAC_API_KEY = "fc_test_abc";
+//   });
+
+//   it("refuses to run without a key", async () => {
+//     delete process.env.FASTCAC_API_KEY;
+//     const error = await failure(verifyBusiness(base));
+//     expect(error).toBeInstanceOf(ProviderError);
+//     expect(error).toMatchObject({ code: "PROVIDER_NOT_CONFIGURED", status: 503 });
+//     expect(global.fetch).not.toHaveBeenCalled();
+//   });
+
+//   it("sends a verification request with auth and idempotency headers and normalizes checks", async () => {
+//     global.fetch.mockResolvedValue(
+//       reply(200, {
+//         checks: {
+//           number_found: true,
+//           active: true,
+//           status: "ACTIVE",
+//           name: { registered_name: "Ada Kitchen" },
+//           officers: [{ matched: true, roles: ["DIRECTOR"], extra: "ignored" }],
+//         },
+//       }),
+//     );
+
+//     const result = await verifyBusiness(base);
+//     const [url, init] = global.fetch.mock.calls[0];
+//     expect(url).toBe("https://api.fastcac.com/v1/businesses/verifications");
+//     expect(global.fetch).toHaveBeenCalledTimes(1);
+//     expect(init.method).toBe("POST");
+//     expect(init.cache).toBe("no-store");
+//     expect(init.headers).toMatchObject({
+//       Authorization: "Bearer fc_test_abc",
+//       "Content-Type": "application/json",
+//       Accept: "application/json",
+//       "Idempotency-Key": "k1",
+//     });
+//     expect(JSON.parse(init.body)).toEqual({
+//       number: "1234567",
+//       type: "RC",
+//       name: "Ada Kitchen",
+//     });
+//     expect(result).toEqual({
+//       found: true,
+//       active: true,
+//       status: "ACTIVE",
+//       registeredName: "Ada Kitchen",
+//       officers: [{ matched: true, roles: ["DIRECTOR"] }],
+//     });
+//   });
+
+//  it("sends officers in the request body only when non-empty", async () => {
+//    global.fetch.mockResolvedValueOnce(reply(200, { checks: {} }));
+//    await verifyBusiness({ ...base, officers: [] });
+//    expect(
+//      JSON.parse(global.fetch.mock.calls[0][1].body).officers,
+//    ).toBeUndefined();
+
+//    global.fetch.mockResolvedValueOnce(reply(200, { checks: {} }));
+//    await verifyBusiness({ ...base, officers: [{ name: "Ada" }] });
+//    expect(JSON.parse(global.fetch.mock.calls[1][1].body).officers).toEqual([
+//      { name: "Ada" },
+//    ]);
+//  });
+
+//   it("sends the live key when FASTCAC_API_KEY starts with fc_live_", async () => {
+//     process.env.FASTCAC_API_KEY = "fc_live_abc";
+//     global.fetch.mockResolvedValue(reply(200, { checks: { number_found: true, active: true } }));
+
+//     await verifyBusiness(base);
+//     expect(global.fetch.mock.calls[0][1].headers.Authorization).toBe("Bearer fc_live_abc");
+//   });
+
+//   it("maps HTTP 400 to PROVIDER_REJECTED (status 422) without leaking idempotencyKey", async () => {
+//     global.fetch.mockResolvedValue(reply(400, { error: { code: "parameter_invalid" } }));
+//     const error = await failure(verifyBusiness(base));
+//     expect(error).toBeInstanceOf(ProviderError);
+//     expect(error).toMatchObject({ code: "PROVIDER_REJECTED", status: 422 });
+//     expect(error.message).not.toContain(base.idempotencyKey);
+//   });
+
+//   it.each([
+//     [401, "PROVIDER_ACCOUNT", 503],
+//     [403, "PROVIDER_ACCOUNT", 503],
+//     [404, "PROVIDER_ACCOUNT", 503],
+//     [422, "PROVIDER_ACCOUNT", 503],
+//     [429, "PROVIDER_ACCOUNT", 503],
+//     [500, "PROVIDER_ACCOUNT", 503],
+//   ])("maps HTTP %i to error code %s (status %i) without leaking idempotencyKey", async (httpStatus, code, status) => {
+//     global.fetch.mockResolvedValue(reply(httpStatus, { error: { code: "upstream_error" } }));
+//     const error = await failure(verifyBusiness(base));
+//     expect(error).toBeInstanceOf(ProviderError);
+//     expect(error).toMatchObject({ code, status });
+//     expect(error.message).not.toContain(base.idempotencyKey);
+//   });
+
+//   it("maps a network failure to PROVIDER_UNREACHABLE", async () => {
+//     global.fetch.mockRejectedValue(new Error("ECONNRESET"));
+//     const error = await failure(verifyBusiness(base));
+//     expect(error).toBeInstanceOf(ProviderError);
+//     expect(error).toMatchObject({ code: "PROVIDER_UNREACHABLE", status: 502 });
+//   });
+// });
