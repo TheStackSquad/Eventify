@@ -100,9 +100,7 @@ export function useOwnerEvent(eventId, options = {}) {
   return useQuery({
     queryKey: eventKeys.ownerDetail(eventId),
     queryFn: async () => {
-      const event = ensureTransformedData(
-        await fetchOwnerEventByIdApi(eventId),
-      );
+      const event = ensureTransformedData(await fetchOwnerEventByIdApi(eventId));
       if (!event) throw new Error("Event not found");
       return event;
     },
@@ -165,18 +163,11 @@ export function useUpdateEvent() {
     onSuccess: (updatedEvent, variables) => {
       const transformed = ensureTransformedData(updatedEvent);
       if (transformed) {
-        queryClient.setQueryData(
-          eventKeys.ownerDetail(variables.eventId),
-          transformed,
-        );
+        queryClient.setQueryData(eventKeys.ownerDetail(variables.eventId), transformed);
       } else {
-        queryClient.invalidateQueries({
-          queryKey: eventKeys.ownerDetail(variables.eventId),
-        });
+        queryClient.invalidateQueries({ queryKey: eventKeys.ownerDetail(variables.eventId) });
       }
-      queryClient.invalidateQueries({
-        queryKey: eventKeys.detail(variables.eventId),
-      });
+      queryClient.invalidateQueries({ queryKey: eventKeys.detail(variables.eventId) });
       queryClient.invalidateQueries({ queryKey: eventKeys.lists() });
       queryClient.invalidateQueries({ queryKey: eventKeys.users() });
     },
