@@ -2,14 +2,16 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useAuth } from "@/utils/hooks/useAuth";
-import { useEvent } from "@/utils/hooks/useEvents";
+import { useOwnerEvent } from "@/utils/hooks/useEvents";
 import { transformEventToFormData } from "../utils/eventTransformers";
 import { useLockFields } from "./useLockFields";
 import { INITIAL_FORM_DATA } from "@/components/create-events/constants/formConfig";
 
 /**
- * useEventForm - Optimized hook for event creation and editing
- * Fixes: Removed sync delays, added robust data transformation, and stable state locking.
+ * useEventForm - hook for event creation and editing.
+ * Edit mode loads the OWNER view of the event (auth + ownership, never cached), so locks and sold
+ * counts are current. useOwnerEvent already returns the form-shaped event and the transform below is
+ * idempotent, so the event is never converted twice.
  */
 export default function useEventForm(eventId, userId) {
   const { isAuthenticated } = useAuth();
@@ -29,7 +31,7 @@ export default function useEventForm(eventId, userId) {
     isLoading: isLoadingEvent,
     error: eventError,
     isError,
-  } = useEvent(eventId, {
+  } = useOwnerEvent(eventId, {
     enabled: isAuthenticated && !!eventId && !!userId,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
