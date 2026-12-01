@@ -22,11 +22,10 @@ const collectCoverageFrom = [
   "src/app/api/verify-business/route.js",
 
   // ── Server-only helpers used by the API routes ──────────────────────────────
-  "src/utils/server/rateLimit.js",
+  "src/utils/server/ratelimit.js",
   "src/utils/server/blobPaths.js",
   "src/utils/server/dojah.js",
   "src/utils/server/fastcac.js",
-  "src/utils/server/rateLimit.js",
   "src/utils/server/requireUser.js",
   "src/utils/server/verificationProof.js",
 

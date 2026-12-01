@@ -3,7 +3,7 @@
 ================================================================================
 [[AUTO:BEGIN header]]
 TEST REPORT — api/                                        Status: GREEN
-Generated : 2026-12-01 07:07   Branch: test/e2e-mobile   Commit: f12eab7
+Generated : 2026-12-01 18:29   Branch: test/e2e-mobile   Commit: 2399f06
 Runner    : Jest 30.5.2 | Node v22.17.1 | Project(s): node
 Command   : npm run test:api
 [[AUTO:END header]]
@@ -12,7 +12,7 @@ Command   : npm run test:api
 --- 1. VITALS ------------------------------------------------------------------
 [[AUTO:BEGIN vitals]]
 Suites : 13/13        Tests : 377 passed, 0 failed, 0 skipped
-Runtime: 11.4s (wall clock, including start-up)   Flaky/timeouts observed: not assessed by this script
+Runtime: 3.1s (wall clock, including start-up)   Flaky/timeouts observed: not assessed by this script
 Coverage: not measured here (npm run test:coverage)
 [[AUTO:END vitals]]
 
@@ -24,7 +24,7 @@ eventsApi.test.js                  15 tests    PASS
 feedbackImageRoute.test.js         32 tests    PASS
 middleware.test.js                 85 tests    PASS
 providerClients.test.js            42 tests    PASS
-rateLimit.test.js                  4 tests     PASS
+ratelimit.test.js                  4 tests     PASS
 requireUser.test.js                18 tests    PASS
 sniffImage.test.js                 4 tests     PASS
 vendorImageRoute.test.js           50 tests    PASS
@@ -39,11 +39,13 @@ Subjects under test (written by hand):
   vendorImageRoute.test.js      src/app/api/vendor-image/route.js
   blobPaths.test.js             src/utils/server/blobPaths.js
   verificationProof.test.js     src/utils/server/verificationProof.js
-  rateLimit.test.js             src/utils/server/rateLimit.js
+  ratelimit.test.js             src/utils/server/ratelimit.js
   requireUser.test.js           src/utils/server/requireUser.js
   vninVerifyRoute.test.js       src/app/api/vnin-verify/route.js (with dojah.js)
   verifyBusinessRoute.test.js   src/app/api/verify-business/route.js (with fastcac.js)
   providerClients.test.js       src/utils/server/dojah.js, src/utils/server/fastcac.js
+  eventsApi.test.js             added by the event-form work on main; subject not reviewed in this pass
+  sniffImage.test.js            added by the event-form work on main; subject not reviewed in this pass
 Helpers/fixtures that are not tests: none. Each file builds its own fake request.
 
 --- 3. WHAT IS PROVEN (behaviors covered) --------------------------------------
@@ -60,7 +62,7 @@ Helpers/fixtures that are not tests: none. Each file builds its own fake request
 - Verification proofs: format matches the Go verifier (base64url payload + HMAC-SHA256),
   2 hour lifetime, tampered payload or signature, other secret, expired, wrong kind,
   wrong user, and a missing or short secret are all refused  [verificationProof.test.js]
-- Rate limiting counts per key, expires its window, and refuses without extending it  [rateLimit.test.js]
+- Rate limiting counts per key, expires its window, and refuses without extending it  [ratelimit.test.js]
 - The session check forwards only the access token, reads the user id from every
   response shape, and fails closed on any error  [requireUser.test.js]
 - vNIN route: session first, 5 attempts per 10 minutes, format check before the
@@ -96,8 +98,11 @@ Test defects (all fixed):
   T-2 authentication blocks called request helpers that exist only in other files
   T-3 a leftover jose require after the JWT fallback was removed ("Test suite failed to run")
   T-4 expectations still described the old public, unscoped behavior (.includes() gaps)
-Coverage gaps: src/utils/server/*.js and the two verify routes were missing from the
-  coverage allowlist; no coverage run has been done for this domain yet.
+Coverage (npm run test:coverage, 2026-12-01), statements / branches: event-image 100% / 94%,
+  feedback-image 98% / 95%, vendor-image 98% / 98%, vnin-verify 97% / 100%, verify-business
+  98% / 94%, middleware 95% / 96%, src/utils/server 98% / 97%. Uncovered branches:
+  event-image route lines 30-36, verify-business lines 73 and 125, middleware lines 115-116.
+  ratelimit.js was not in that run: confirm it after the allowlist fix.
 Security/PII: tests assert the vNIN never reaches logs, proofs, or error messages; all
   values in tests are fake; the only key-like string is the placeholder fc_test_abc.
 
@@ -112,10 +117,10 @@ Mocked    : @vercel/blob (put, del) - uploads and deletes never touch storage; i
             global.fetch - the Dojah and FastCAC clients and the session check; no test
             reaches a real provider, so provider contract changes are not detected here.
             @/utils/server/dojah and fastcac - route tests only (ProviderError stays real).
-Real      : verificationProof, rateLimit, blobPaths - signing and parsing are not mocked,
+Real      : verificationProof, ratelimit, blobPaths - signing and parsing are not mocked,
             so a change to the proof format breaks tests.
 Gotchas   : the node project has no jest-dom setup. requireUser reads its URL when it
-            loads, so its tests call jest.resetModules(). rateLimit keeps module-level
+            loads, so its tests call jest.resetModules(). ratelimit keeps module-level
             state, so route tests create a new user per test. Window expiry uses fake timers.
 
 --- 7. CHANGE LOG --------------------------------------------------------------
@@ -125,19 +130,18 @@ commits 9670043..e0a51cd tests aligned with the hardened routes, authentication 
                          rewritten                  34 failing -> 0 failing
 2026-11-30 agent+owner   six suites for the verification code (proofs, rate limit, session
                          check, two routes, two provider clients)  5 -> 11 suites, 354 tests, 0 failing
+2026-12-01 owner+agent   coverage run done; allowlist covers both verify routes and the server
+                         helpers; 13 suites, 377 tests (eventsApi and sniffImage arrived from main), 0 failing
 
 --- 8. OPEN QUESTIONS (need a human decision) ----------------------------------
-- rateLimit.js keeps counts in server memory, so each serverless instance counts on its
+- ratelimit.js keeps counts in server memory, so each serverless instance counts on its
   own and the 5 per 10 minutes and 5 per hour limits are not global. Back them with the
   Go API or a shared store before launch?
 - feedback-image requires a login. Can feedback be submitted anonymously anywhere?
 - Should event-image DELETE keep swallowing storage errors (A-1)?
 
 --- 9. NEXT ACTIONS (ordered, for the next agent) ------------------------------
-1. Add the verify routes and src/utils/server/*.js to collectCoverageFrom | files:
-   frontend/jest.config.js | done when: npm run test:coverage lists them and the thresholds hold
-2. Mutation run on the server helpers and routes | files: frontend/stryker.config.json |
-   done when: npx stryker run reports a score of 80 or more and the survivors are reviewed
+2. "Stryker config committed (command runner); first run pending".
 3. Playwright specs for the vNIN and CAC flows against the provider sandboxes | files:
    frontend/e2e | done when: npm run e2e passes with sandbox keys
 4. Decide the shared rate-limit store (see section 8).

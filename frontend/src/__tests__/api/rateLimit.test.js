@@ -1,4 +1,4 @@
-//frontend/src/__tests__/api/rateLimit.test.js requireUser.test.js
+//frontend/src/__tests__/api/ratelimit.test.js requireUser.test.js
 
 /** @jest-environment node */
 const { allow } = require("../../utils/server/ratelimit");

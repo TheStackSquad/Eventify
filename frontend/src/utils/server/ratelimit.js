@@ -1,4 +1,4 @@
-// frontend/src/utils/server/rateLimit.js
+// frontend/src/utils/server/ratelimit.js
 const buckets = new Map();
 
 export function allow(key, max, windowMs) {
