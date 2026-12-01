@@ -229,10 +229,12 @@ export const useVendorFormHandler = ({ vendorId, userId, onSuccess }) => {
 
     // Verify vNIN hasn't been tampered with in create mode
     if (!isEditMode) {
-      const currentCleanVnin = formData.vnin?.replace(/[^A-Z0-9]/gi, "") || "";
-      const verifiedCleanVnin =
-        formData.verifiedVnin?.replace(/[^A-Z0-9]/gi, "") || "";
-
+            const currentCleanVnin = (
+              formData.vnin?.replace(/[^A-Z0-9]/gi, "") || ""
+            ).toUpperCase();
+            const verifiedCleanVnin = (
+              formData.verifiedVnin?.replace(/[^A-Z0-9]/gi, "") || ""
+            ).toUpperCase();
       if (formData.isIdentityVerified && formData.vninProof) {
         if (currentCleanVnin !== verifiedCleanVnin) {
           errors.vnin = "vNIN mismatch. Please re-verify your identity.";
