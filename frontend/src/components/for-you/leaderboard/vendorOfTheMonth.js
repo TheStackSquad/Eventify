@@ -77,7 +77,7 @@ const VendorOfTheMonth = ({ vendor }) => {
             <div className="bg-white rounded-xl p-4 text-center border border-amber-200">
               <div className="flex items-center justify-center gap-1 text-2xl font-black text-indigo-600 mb-1">
                 <Star className="w-4 h-4 fill-current" />
-                {vendor.rating || "5.0"}
+                {vendor.rating || "New"}
               </div>
               <div className="text-[10px] text-gray-500 uppercase font-bold">
                 Rating
