@@ -179,15 +179,14 @@ const SECRET_SKIP_PATH = /(^|\/)(__tests__|__fixtures__)\/|^audit\/results\/|pac
 
 // Credential and session files must never be committed, whatever they contain.
 const DENY_PATH = /(^|\/)(\.auth|auth-state)\/|(^|\/)storage-?state[^/]*\.json$|\.(pem|p12|pfx)$|(^|\/)id_(rsa|ed25519)(\.pub)?$/i;
-const ALLOW_PATH = /^audit\/docker\/keys\//; // rig-only keys that are already tracked
+//const ALLOW_PATH = /^audit\/docker\/keys\//; // rig-only keys that are already tracked
 
 step("no secrets in the pushed changes", "secrets", () => {
   const hits = [];
   for (const f of changed) {
     if (/(^|\/)\.env(\.[^/]*)?$/.test(f) && !/\.(example|sample)$/.test(f))
       hits.push(`${f}: environment file`);
-    if (DENY_PATH.test(f) && !ALLOW_PATH.test(f))
-      hits.push(`${f}: credential or session file`);
+    if (DENY_PATH.test(f)) hits.push(`${f}: credential or session file`);
   }
   for (const { file, text } of addedLines) {
     if (SECRET_SKIP_PATH.test(file) || text.includes("gate-allow-secret")) continue;
