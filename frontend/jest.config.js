@@ -22,6 +22,7 @@ const collectCoverageFrom = [
   "src/app/api/verify-business/route.js",
 
   // ── Server-only helpers used by the API routes ──────────────────────────────
+  "src/utils/server/rateLimit.js",
   "src/utils/server/blobPaths.js",
   "src/utils/server/dojah.js",
   "src/utils/server/fastcac.js",
@@ -124,10 +125,10 @@ const collectCoverageFrom = [
 // script: a subset of tests can never satisfy a global threshold.
 const coverageThreshold = {
   global: {
-    branches: 70,
-    functions: 75,
-    lines: 80,
-    statements: 80,
+    branches: 75,
+    functions: 78,
+    lines: 83,
+    statements: 83,
   },
 };
 
