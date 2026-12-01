@@ -8,7 +8,6 @@ const createJestConfig = nextJest({
 
 // ─── Coverage sources ─────────────────────────────────────────────────────────
 // NOTE: this is an allowlist, so the global % only describes these files.
-// Not yet listed: src/app/api/verify-business, src/app/api/vnin-verify,
 // most hooks in src/utils/hooks, cart, redux, admin, onboarding.
 const collectCoverageFrom = [
   // ── Middleware ──────────────────────────────────────────────────────────────
@@ -18,6 +17,17 @@ const collectCoverageFrom = [
   "src/app/api/event-image/route.js",
   "src/app/api/feedback-image/route.js",
   "src/app/api/vendor-image/route.js",
+
+  "src/app/api/vnin-verify/route.js",
+  "src/app/api/verify-business/route.js",
+
+  // ── Server-only helpers used by the API routes ──────────────────────────────
+  "src/utils/server/blobPaths.js",
+  "src/utils/server/dojah.js",
+  "src/utils/server/fastcac.js",
+  "src/utils/server/rateLimit.js",
+  "src/utils/server/requireUser.js",
+  "src/utils/server/verificationProof.js",
 
   // ── Auth ────────────────────────────────────────────────────────────────────
   "src/utils/validate/**/*.js",

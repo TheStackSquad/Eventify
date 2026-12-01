@@ -1,0 +1,22 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "jest",
+  "jest": { "projectType": "custom", "configFile": "jest.mutation.config.js" },
+  "mutate": [
+    "src/utils/server/verificationProof.js",
+    "src/utils/server/rateLimit.js",
+    "src/utils/server/requireUser.js",
+    "src/utils/server/blobPaths.js",
+    "src/utils/server/dojah.js",
+    "src/utils/server/fastcac.js",
+    "src/app/api/vnin-verify/route.js",
+    "src/app/api/verify-business/route.js",
+    "src/app/api/vendor-image/route.js"
+  ],
+  "coverageAnalysis": "perTest",
+  "reporters": ["clear-text", "progress", "html"],
+  "htmlReporter": { "fileName": "reports/mutation/index.html" },
+  "thresholds": { "high": 85, "low": 70, "break": null },
+  "timeoutMS": 10000,
+  "concurrency": 2
+}

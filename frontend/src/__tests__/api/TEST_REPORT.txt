@@ -1,52 +1,132 @@
 # frontend/src/__tests__/api/TEST_REPORT.txt
 
 ================================================================================
-TEST REPORT — <domain>/                                   Status: GREEN|AMBER|RED
+[[AUTO:BEGIN header]]
+(filled by: node scripts/test-report.mjs api)
+[[AUTO:END header]]
 ================================================================================
-Generated : <YYYY-MM-DD HH:MM>   Branch: <branch>   Commit: <short sha>
-Runner    : Jest <version> | Node <version> | Project(s): jsdom|node
-Command   : npm run test:<domain>
 
 --- 1. VITALS ------------------------------------------------------------------
-Suites : <passed>/<total>        Tests : <passed> passed, <failed> failed, <skipped> skipped
-Runtime: <seconds>s              Flaky/timeouts observed: <none | list>
-Coverage of this domain's source files (only if a coverage run was done): <stmts/branch/funcs/lines>
+[[AUTO:BEGIN vitals]]
+(filled by: node scripts/test-report.mjs api)
+[[AUTO:END vitals]]
 
 --- 2. FILE INVENTORY ----------------------------------------------------------
-<file>.test.js   <n tests>   <PASS|FAIL>   Subject under test: <src path>
-(Helpers/fixtures that are not tests: <file> - purpose)
+[[AUTO:BEGIN inventory]]
+(filled by: node scripts/test-report.mjs api)
+[[AUTO:END inventory]]
+Subjects under test (written by hand):
+  middleware.test.js            src/middleware.js
+  eventImageRoute.test.js       src/app/api/event-image/route.js
+  feedbackImageRoute.test.js    src/app/api/feedback-image/route.js
+  vendorImageRoute.test.js      src/app/api/vendor-image/route.js
+  blobPaths.test.js             src/utils/server/blobPaths.js
+  verificationProof.test.js     src/utils/server/verificationProof.js
+  rateLimit.test.js             src/utils/server/rateLimit.js
+  requireUser.test.js           src/utils/server/requireUser.js
+  vninVerifyRoute.test.js       src/app/api/vnin-verify/route.js (with dojah.js)
+  verifyBusinessRoute.test.js   src/app/api/verify-business/route.js (with fastcac.js)
+  providerClients.test.js       src/utils/server/dojah.js, src/utils/server/fastcac.js
+Helpers/fixtures that are not tests: none. Each file builds its own fake request.
 
 --- 3. WHAT IS PROVEN (behaviors covered) --------------------------------------
-- <behavior in plain language>  [test file]
-(Business-critical paths covered: money, auth, tickets, PII handling)
+- Image uploads and deletes need a real session verified with the Go API; a
+  client-sent x-user-id header never authenticates  [image route tests, middleware.test.js]
+- Every upload lands in the uploader's own folder (users/<id>/events/<eventId>/,
+  feedback-images/<id>/, vendor-images/<id>/); eventId must be a plain id and
+  vendorId a UUID  [image route tests]
+- A delete is accepted only for an https Vercel Blob URL inside the caller's own
+  folder; look-alike hosts, other users' folders, http, and ../ climbing are refused
+  [image route tests, blobPaths.test.js]
+- File names are neutralized: no separators, no "..", no leading dots, 100 characters  [blobPaths.test.js]
+- File checks: type allowlist, 5 MB limit, missing file, text field instead of a file  [image route tests]
+- Verification proofs: format matches the Go verifier (base64url payload + HMAC-SHA256),
+  2 hour lifetime, tampered payload or signature, other secret, expired, wrong kind,
+  wrong user, and a missing or short secret are all refused  [verificationProof.test.js]
+- Rate limiting counts per key, expires its window, and refuses without extending it  [rateLimit.test.js]
+- The session check forwards only the access token, reads the user id from every
+  response shape, and fails closed on any error  [requireUser.test.js]
+- vNIN route: session first, 5 attempts per 10 minutes, format check before the
+  provider, names only in the answer, last 4 characters only, proof bound to this user,
+  vNIN never in logs, proofs, or errors  [vninVerifyRoute.test.js]
+- Business route: session, 5 per hour, vNIN proof first, free registry check before
+  the paid officer check, only the verified person is sent, secretary-only is refused,
+  the six controlling roles are accepted, registry name wins over typed name  [verifyBusinessRoute.test.js]
+- Provider clients: Dojah returns names only; FastCAC keeps matches and roles and drops
+  officer personal details; every HTTP error maps to a generic class with no wallet or
+  status details for users  [providerClients.test.js]
+Business-critical paths covered: money (the ₦200 officer check is unreachable until the
+free checks pass), auth, PII (vNIN, officer details).
 
 --- 4. FINDINGS ----------------------------------------------------------------
-Product defects : <id> <symptom> | <file:line> | severity | status
-Test defects    : <id> <symptom> | cause (stale copy / mock / timing / isolation) | status
-Coverage gaps   : <source file> <%> - why it matters
-Security/PII    : <anything logged or exposed; never paste real values>
+Product defects (all fixed):
+  P-1 event-image and feedback-image read auth.user, but requireUser returns { id }:
+      every upload and delete answered 401 | event-image/route.js, feedback-image/route.js | high | fixed (2349da7)
+  P-2 vendor-image POST lost its "file present" check: a missing file threw (500) and
+      a text field got the wrong 400 | vendor-image/route.js | medium | fixed
+  P-3 event-image DELETE matched the host with .includes() and feedback-image DELETE had
+      no check at all: any signed-in user could delete any blob in the store | high | fixed
+      (owner folder + https + blob host)
+  P-4 blob paths used raw file names and eventId | medium | fixed (sanitizeFilename,
+      eventId format, vendorId UUID)
+  P-5 FastCAC client turned an unreadable 200 answer into a raw TypeError | low | fixed
+      (PROVIDER_UNREACHABLE)
+Behavior accepted by design (documented in tests):
+  A-1 event-image DELETE answers 200 even when storage fails, so rollback cleanup never
+      blocks a user; orphaned blobs are not reported anywhere.
+Test defects (all fixed):
+  T-1 USER_ID not defined in two files: every test in them failed before running
+  T-2 authentication blocks called request helpers that exist only in other files
+  T-3 a leftover jose require after the JWT fallback was removed ("Test suite failed to run")
+  T-4 expectations still described the old public, unscoped behavior (.includes() gaps)
+Coverage gaps: src/utils/server/*.js and the two verify routes were missing from the
+  coverage allowlist; no coverage run has been done for this domain yet.
+Security/PII: tests assert the vNIN never reaches logs, proofs, or error messages; all
+  values in tests are fake; the only key-like string is the placeholder fc_test_abc.
 
 --- 5. FAILURE DETAIL (only for failing tests) ---------------------------------
-Test      : <describe > it>
-Symptom   : <one line, the assertion or error>
-Diagnosis : <why it fails>
-Fix owner : test | component | config      Fix: <one line>
+None. Every test passes.
 
 --- 6. ENVIRONMENT & MOCKING NOTES ---------------------------------------------
-Mocked    : <module> - reason, and what the mock can hide
-Real      : <module> - deliberately unmocked, and why
-Gotchas   : <jsdom limitation, fake timers, hoisting, location, etc.>
+Mocked    : @vercel/blob (put, del) - uploads and deletes never touch storage; it hides
+            storage-side errors beyond the ones the tests inject.
+            next/server NextResponse.json - returns { body, status } so tests read both.
+            @/utils/server/requireUser - route tests; the real one is tested alone.
+            global.fetch - the Dojah and FastCAC clients and the session check; no test
+            reaches a real provider, so provider contract changes are not detected here.
+            @/utils/server/dojah and fastcac - route tests only (ProviderError stays real).
+Real      : verificationProof, rateLimit, blobPaths - signing and parsing are not mocked,
+            so a change to the proof format breaks tests.
+Gotchas   : the node project has no jest-dom setup. requireUser reads its URL when it
+            loads, so its tests call jest.resetModules(). rateLimit keeps module-level
+            state, so route tests create a new user per test. Window expiry uses fake timers.
 
 --- 7. CHANGE LOG --------------------------------------------------------------
-<date> <who/agent> <what changed> <result: n failing -> m failing>
+commit 2349da7           image routes hardened (requireUser shape, owner-scoped paths and deletes,
+                         vendor file check)          api: 70 failing -> 34 failing
+commits 9670043..e0a51cd tests aligned with the hardened routes, authentication blocks
+                         rewritten                  34 failing -> 0 failing
+2026-11-30 agent+owner   six suites for the verification code (proofs, rate limit, session
+                         check, two routes, two provider clients)  5 -> 11 suites, 354 tests, 0 failing
 
 --- 8. OPEN QUESTIONS (need a human decision) ----------------------------------
-- <question>
+- rateLimit.js keeps counts in server memory, so each serverless instance counts on its
+  own and the 5 per 10 minutes and 5 per hour limits are not global. Back them with the
+  Go API or a shared store before launch?
+- feedback-image requires a login. Can feedback be submitted anonymously anywhere?
+- Should event-image DELETE keep swallowing storage errors (A-1)?
 
 --- 9. NEXT ACTIONS (ordered, for the next agent) ------------------------------
-1. <action> | files: <paths> | done when: <test or command that proves it>
+1. Add the verify routes and src/utils/server/*.js to collectCoverageFrom | files:
+   frontend/jest.config.js | done when: npm run test:coverage lists them and the thresholds hold
+2. Mutation run on the server helpers and routes | files: frontend/stryker.config.json |
+   done when: npx stryker run reports a score of 80 or more and the survivors are reviewed
+3. Playwright specs for the vNIN and CAC flows against the provider sandboxes | files:
+   frontend/e2e | done when: npm run e2e passes with sandbox keys
+4. Decide the shared rate-limit store (see section 8).
 
 --- 10. HOW TO RE-VERIFY -------------------------------------------------------
-npm run test:<domain>
-<any extra command, e.g. a single-file run>
+npm run test:api
+node scripts/test-report.mjs api        (refreshes sections 1 and 2)
+npx jest --selectProjects node src/__tests__/api/verifyBusinessRoute.test.js
 ================================================================================
