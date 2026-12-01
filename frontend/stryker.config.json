@@ -1,10 +1,13 @@
 {
   "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
-  "testRunner": "jest",
-  "jest": { "projectType": "custom", "configFile": "jest.mutation.config.js" },
+  "testRunner": "command",
+  "commandRunner": {
+    "command": "npx jest --selectProjects node --silent --bail=1"
+  },
+  "coverageAnalysis": "off",
   "mutate": [
     "src/utils/server/verificationProof.js",
-    "src/utils/server/rateLimit.js",
+    "src/utils/server/ratelimit.js",
     "src/utils/server/requireUser.js",
     "src/utils/server/blobPaths.js",
     "src/utils/server/dojah.js",
@@ -13,10 +16,18 @@
     "src/app/api/verify-business/route.js",
     "src/app/api/vendor-image/route.js"
   ],
-  "coverageAnalysis": "perTest",
+  "ignorePatterns": [
+    ".next",
+    ".stryker-tmp",
+    "reports",
+    "coverage",
+    "e2e",
+    "playwright-report",
+    "test-results"
+  ],
   "reporters": ["clear-text", "progress", "html"],
   "htmlReporter": { "fileName": "reports/mutation/index.html" },
   "thresholds": { "high": 85, "low": 70, "break": null },
-  "timeoutMS": 10000,
+  "timeoutMS": 60000,
   "concurrency": 2
 }
