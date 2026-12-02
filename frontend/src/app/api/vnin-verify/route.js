@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import { requireUser } from "@/utils/server/requireUser";
 import { signProof } from "@/utils/server/verificationProof";
 import { lookupVnin, isSandbox, ProviderError } from "@/utils/server/dojah";
-import { allow } from "@/utils/server/ratelimit";
+import { allow } from "@/utils/server/rateLimit";
 
 export const runtime = "nodejs";
 

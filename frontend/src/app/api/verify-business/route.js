@@ -3,7 +3,7 @@
 import { NextResponse } from "next/server";
 import { requireUser } from "@/utils/server/requireUser";
 import { signProof, verifyProof } from "@/utils/server/verificationProof";
-import { allow } from "@/utils/server/ratelimit";
+import { allow } from "@/utils/server/rateLimit";
 import { ProviderError } from "@/utils/server/dojah";
 import { verifyBusiness, isTestKey } from "@/utils/server/fastcac";
 
