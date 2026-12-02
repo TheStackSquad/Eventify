@@ -7,7 +7,7 @@
   "coverageAnalysis": "off",
   "mutate": [
     "src/utils/server/verificationProof.js",
-    "src/utils/server/ratelimit.js",
+    "src/utils/server/rateLimit.js",
     "src/utils/server/requireUser.js",
     "src/utils/server/blobPaths.js",
     "src/utils/server/dojah.js",
@@ -16,6 +16,7 @@
     "src/app/api/verify-business/route.js",
     "src/app/api/vendor-image/route.js"
   ],
+  "tempDirName": "stryker-tmp",
   "ignorePatterns": [
     ".next",
     ".stryker-tmp",
