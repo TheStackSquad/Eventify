@@ -19,6 +19,7 @@ const POLICY = {
   lint: "block",
   gobuild: "block",
   gotests: "block",
+  importcase: "block",
 };
 
 const isWin = process.platform === "win32";
@@ -147,6 +148,16 @@ function step(name, key, fn) {
 
 // 1. Tests must be tracked (they were ignored by .gitignore for weeks)
 step("tests are tracked in git", "tracked", () => {
+
+  if (touchesFrontend) {
+    step("import paths match file name case (Linux-safe)", "importcase", () => {
+      const r = run("node", ["scripts/check-import-case.mjs"], { cwd: ROOT });
+      return {
+        ok: r.status === 0,
+        detail: r.status === 0 ? "" : tail(r.out, 15),
+      };
+    });
+  }
   const count = (p) => git("ls-files", p).stdout.split("\n").filter(Boolean).length;
   const tests = count("frontend/src/__tests__");
   const fixtures = count("frontend/src/__fixtures__");
