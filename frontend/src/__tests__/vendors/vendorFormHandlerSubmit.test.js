@@ -55,6 +55,7 @@ const type = (result, name, value) =>
   act(() => {
     result.current.handleChange({ target: { name, value } });
   });
+
 const verifyIdentity = (result, over = {}) =>
   act(() => {
     result.current.handleVninVerified({
@@ -112,6 +113,7 @@ describe("identity verification result", () => {
 
   it("a failed verification clears an earlier one", () => {
     const { result } = setup();
+    type(result, "vnin", "AB012345678910YZ");
     verifyIdentity(result);
     expect(result.current.formData.isIdentityVerified).toBe(true);
     verifyIdentity(result, { isIdentityVerified: false });

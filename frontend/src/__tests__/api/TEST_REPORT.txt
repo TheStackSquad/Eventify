@@ -3,7 +3,7 @@
 ================================================================================
 [[AUTO:BEGIN header]]
 TEST REPORT — api/                                        Status: GREEN
-Generated : 2026-12-01 18:29   Branch: test/e2e-mobile   Commit: 2399f06
+Generated : 2026-12-02 03:05   Branch: test/e2e-mobile   Commit: 18a645a
 Runner    : Jest 30.5.2 | Node v22.17.1 | Project(s): node
 Command   : npm run test:api
 [[AUTO:END header]]
@@ -12,7 +12,7 @@ Command   : npm run test:api
 --- 1. VITALS ------------------------------------------------------------------
 [[AUTO:BEGIN vitals]]
 Suites : 13/13        Tests : 377 passed, 0 failed, 0 skipped
-Runtime: 3.1s (wall clock, including start-up)   Flaky/timeouts observed: not assessed by this script
+Runtime: 6.0s (wall clock, including start-up)   Flaky/timeouts observed: not assessed by this script
 Coverage: not measured here (npm run test:coverage)
 [[AUTO:END vitals]]
 
@@ -24,7 +24,7 @@ eventsApi.test.js                  15 tests    PASS
 feedbackImageRoute.test.js         32 tests    PASS
 middleware.test.js                 85 tests    PASS
 providerClients.test.js            42 tests    PASS
-ratelimit.test.js                  4 tests     PASS
+rateLimit.test.js                  4 tests     PASS
 requireUser.test.js                18 tests    PASS
 sniffImage.test.js                 4 tests     PASS
 vendorImageRoute.test.js           50 tests    PASS
@@ -44,8 +44,8 @@ Subjects under test (written by hand):
   vninVerifyRoute.test.js       src/app/api/vnin-verify/route.js (with dojah.js)
   verifyBusinessRoute.test.js   src/app/api/verify-business/route.js (with fastcac.js)
   providerClients.test.js       src/utils/server/dojah.js, src/utils/server/fastcac.js
-  eventsApi.test.js             added by the event-form work on main; subject not reviewed in this pass
-  sniffImage.test.js            added by the event-form work on main; subject not reviewed in this pass
+  eventsApi.test.js             src/services/eventsApi.js (axios mocked); added by the event-form work on main
+  sniffImage.test.js            src/utils/server/sniffImage.js (image type from file contents); added on main
 Helpers/fixtures that are not tests: none. Each file builds its own fake request.
 
 --- 3. WHAT IS PROVEN (behaviors covered) --------------------------------------

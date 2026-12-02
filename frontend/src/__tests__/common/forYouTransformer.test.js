@@ -118,18 +118,24 @@ describe("transformSingleVendor", () => {
   });
 
   // --- Rating calculation when not provided ---
+    it("does not turn pvsScore into a rating", () => {
+      const vendor = transformSingleVendor({
+        vendorId: "v1",
+        name: "Ada Kitchen",
+        pvsScore: 90,
+      });
+      expect(vendor.rating).toBeNull();
+      expect(vendor.score).toBe(90);
+    });
 
-  it("calculates rating from pvsScore when rating field is absent", () => {
-    const { rating: _ignored, ...vendorWithoutRating } = camelVendor;
-    const result = transformSingleVendor(vendorWithoutRating);
-    // pvsScore 82 / 20 = 4.1
-    expect(result.rating).toBe("4.1");
-  });
-
-  it("preserves explicit rating when provided", () => {
-    const result = transformSingleVendor(camelVendor);
-    expect(result.rating).toBe(4.6);
-  });
+    it("ignores a rating that did not come from reviews", () => {
+      const vendor = transformSingleVendor({
+        vendorId: "v1",
+        name: "Ada Kitchen",
+        rating: "4.8",
+      });
+      expect(vendor.rating).toBeNull();
+    });
 
   // --- Score coercion ---
 
