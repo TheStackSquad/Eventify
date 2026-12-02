@@ -17,6 +17,8 @@ dist/
 next-env.d.ts
 *.tsbuildinfo
 
+stryker-tmp/
+
 # === Environment & Secrets ===
 .env*
 !.env.example
