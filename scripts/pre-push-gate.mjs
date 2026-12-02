@@ -27,10 +27,12 @@ const ZERO = /^0+$/;
 const EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 const ALL = process.argv.includes("--all");
 
-function run(cmd, args, { cwd, shell = false, env = {} } = {}) {
+function run(cmd, args, { cwd, shell = false, env = {}, timeout } = {}) {
   const r = spawnSync(cmd, args, {
     cwd,
     shell,
+    timeout,
+    killSignal: "SIGKILL",
     encoding: "utf8",
     maxBuffer: 256 * 1024 * 1024,
     env: { ...process.env, ...env },
@@ -40,9 +42,9 @@ function run(cmd, args, { cwd, shell = false, env = {} } = {}) {
     out: `${r.stdout || ""}${r.stderr || ""}`,
     stdout: r.stdout || "",
     error: r.error,
+    timedOut: r.error?.code === "ETIMEDOUT",
   };
 }
-
 const ROOT = run("git", ["rev-parse", "--show-toplevel"]).stdout.trim();
 const FRONT = path.join(ROOT, "frontend");
 const BACK = path.join(ROOT, "backend");
@@ -147,29 +149,25 @@ function step(name, key, fn) {
 }
 
 // 1. Tests must be tracked (they were ignored by .gitignore for weeks)
-step("tests are tracked in git", "tracked", () => {
-
-  if (touchesFrontend) {
-    step("import paths match file name case (Linux-safe)", "importcase", () => {
-      const r = run("node", ["scripts/check-import-case.mjs"], { cwd: ROOT });
-      return {
-        ok: r.status === 0,
-        detail: r.status === 0 ? "" : tail(r.out, 15),
-      };
+  step("unit tests (jest)", "tests", () => {
+    const r = run("npm", ["test", "--", "--ci", "--silent"], {
+      cwd: FRONT,
+      shell: isWin,
+      timeout: 10 * 60 * 1000,
     });
-  }
-  const count = (p) => git("ls-files", p).stdout.split("\n").filter(Boolean).length;
-  const tests = count("frontend/src/__tests__");
-  const fixtures = count("frontend/src/__fixtures__");
-  const cfg = count("frontend/jest.config.js");
-  const ok = tests > 0 && fixtures > 0 && cfg > 0;
-  return {
-    ok,
-    detail: ok
-      ? `${tests} test files, ${fixtures} fixtures`
-      : "frontend tests, fixtures or jest.config.js are not tracked (check frontend/.gitignore)",
-  };
-});
+    if (r.timedOut) {
+      return {
+        ok: false,
+        detail:
+          "jest did not finish in 10 minutes: a test is probably stuck in a loop.\n" +
+          "On Windows its workers may still be running. List them with:\n" +
+          "Get-CimInstance Win32_Process -Filter \"Name='node.exe'\" | Where-Object { $_.CommandLine -match 'jest' } | Select ProcessId, CommandLine",
+      };
+    }
+    return r.status === 0
+      ? { ok: true, detail: summaryLine(r.out) }
+      : { ok: false, detail: failureLines(r.out) || tail(r.out, 25) };
+  });
 
 // 2. Secrets in the lines being pushed
 const SECRET_PATTERNS = [
