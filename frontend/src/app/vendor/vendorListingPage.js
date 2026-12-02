@@ -16,6 +16,10 @@ const INITIAL_PAGINATION = {
   pageSize: 12,
 };
 
+// True when two pages hold the same vendors in the same order.
+const sameVendors = (a = [], b = []) =>
+  a.length === b.length && a.every((vendor, i) => vendor.id === b[i].id);
+
 const VendorListingPage = () => {
   const [filters, setFilters] = useState(INITIAL_FILTERS);
   const [page, setPage] = useState(INITIAL_PAGINATION.currentPage);
@@ -55,13 +59,23 @@ const VendorListingPage = () => {
     if (!data?.vendors || isPlaceholderData) return;
     // File the response under the page the SERVER says it is, not the one we asked for.
     const servedPage = data.pagination?.currentPage ?? page;
-    setLoaded((prev) => ({
-      key: filtersKey,
-      pages: {
-        ...(prev.key === filtersKey ? prev.pages : {}),
-        [servedPage]: data.vendors,
-      },
-    }));
+        setLoaded((prev) => {
+          const sameFilters = prev.key === filtersKey;
+          const pages = sameFilters ? prev.pages : {};
+          // Nothing new: keep the same state object so React does not render again. A data
+          // object that is rebuilt on every render must never be able to start an update loop.
+          if (
+            sameFilters &&
+            pages[servedPage] &&
+            sameVendors(pages[servedPage], data.vendors)
+          ) {
+            return prev;
+          }
+          return {
+            key: filtersKey,
+            pages: { ...pages, [servedPage]: data.vendors },
+          };
+        });
   }, [data, isPlaceholderData, page, filtersKey]);
 
   const vendors = useMemo(() => {

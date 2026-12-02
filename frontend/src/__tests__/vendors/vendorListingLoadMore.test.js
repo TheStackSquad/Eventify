@@ -1,5 +1,3 @@
-// frontend/src/__tests__/vendors/vendorListingLoadMore.test.js
-
 import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
 import VendorListingPage from "@/app/vendor/vendorListingPage";
@@ -56,6 +54,7 @@ jest.mock(
 const ALL = Array.from({ length: 30 }, (_, i) => ({ id: `v${i + 1}` }));
 const CAKE = [{ id: "c1" }, { id: "c2" }];
 
+// Builds a NEW data object on every call, like a hook that does not keep its result stable.
 const respond = ({ search, page, limit }) => {
   const source = search === "cake" ? CAKE : ALL;
   const start = (page - 1) * limit;
@@ -77,15 +76,30 @@ const respond = ({ search, page, limit }) => {
   };
 };
 
+// A page that keeps re-rendering must fail the test, not hang the whole run.
+let renders = 0;
+const guarded = (fn) => (params) => {
+  renders += 1;
+  if (renders > 200)
+    throw new Error("Render loop: the page keeps re-rendering");
+  return fn(params);
+};
+
 const ids = () => screen.getAllByRole("listitem").map((li) => li.textContent);
 const clickMore = () => fireEvent.click(screen.getByTestId("more"));
 
 beforeEach(() => {
+  renders = 0;
   mockUseVendors.mockReset();
-  mockUseVendors.mockImplementation((params) => respond(params));
+  mockUseVendors.mockImplementation(guarded(respond));
 });
 
 describe("vendor listing: Load more", () => {
+  it("settles even when the hook returns a new data object on every render", () => {
+    render(<VendorListingPage />);
+    expect(renders).toBeLessThan(20);
+  });
+
   it("shows the first page of 12", () => {
     render(<VendorListingPage />);
     expect(ids()).toHaveLength(12);
@@ -110,13 +124,15 @@ describe("vendor listing: Load more", () => {
   });
 
   it("shows a vendor once even when two pages both return it", () => {
-    mockUseVendors.mockImplementation((params) => {
-      const result = respond(params);
-      if (params.page === 2 && params.search !== "cake") {
-        result.data.vendors = [{ id: "v12" }, ...result.data.vendors]; // v12 shifted to page 2
-      }
-      return result;
-    });
+    mockUseVendors.mockImplementation(
+      guarded((params) => {
+        const result = respond(params);
+        if (params.page === 2 && params.search !== "cake") {
+          result.data.vendors = [{ id: "v12" }, ...result.data.vendors]; // v12 shifted to page 2
+        }
+        return result;
+      }),
+    );
     render(<VendorListingPage />);
     clickMore();
     expect(ids()).toHaveLength(24);
@@ -125,17 +141,19 @@ describe("vendor listing: Load more", () => {
 
   it("does not add the previous response while the next page is loading", () => {
     let loadingNext = false;
-    mockUseVendors.mockImplementation((params) => {
-      if (loadingNext && params.page === 2) {
-        // react-query keeps showing page 1's data, flagged as placeholder, until page 2 arrives
-        return {
-          ...respond({ ...params, page: 1 }),
-          isPlaceholderData: true,
-          isFetching: true,
-        };
-      }
-      return respond(params);
-    });
+    mockUseVendors.mockImplementation(
+      guarded((params) => {
+        if (loadingNext && params.page === 2) {
+          // react-query keeps showing page 1's data, flagged as placeholder, until page 2 arrives
+          return {
+            ...respond({ ...params, page: 1 }),
+            isPlaceholderData: true,
+            isFetching: true,
+          };
+        }
+        return respond(params);
+      }),
+    );
     const { rerender } = render(<VendorListingPage />);
     loadingNext = true;
     clickMore();
@@ -159,17 +177,19 @@ describe("vendor listing: Load more", () => {
 
   it("never mixes the old search into the new one while it loads", () => {
     let loadingSearch = false;
-    mockUseVendors.mockImplementation((params) => {
-      if (loadingSearch && params.search === "cake") {
-        // the previous search's page 2, kept as placeholder
-        return {
-          ...respond({ search: "", page: 2, limit: params.limit }),
-          isPlaceholderData: true,
-          isFetching: true,
-        };
-      }
-      return respond(params);
-    });
+    mockUseVendors.mockImplementation(
+      guarded((params) => {
+        if (loadingSearch && params.search === "cake") {
+          // the previous search's page 2, kept as placeholder
+          return {
+            ...respond({ search: "", page: 2, limit: params.limit }),
+            isPlaceholderData: true,
+            isFetching: true,
+          };
+        }
+        return respond(params);
+      }),
+    );
     const { rerender } = render(<VendorListingPage />);
     clickMore();
 
