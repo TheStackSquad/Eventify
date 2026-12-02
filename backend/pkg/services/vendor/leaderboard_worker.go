@@ -41,3 +41,19 @@ func refreshLeaderboard(db *sqlx.DB) {
 		Dur("duration_ms", time.Since(start)).
 		Msg("Vendor leaderboard refreshed successfully")
 }
+
+// refreshView refreshes a materialized view without blocking readers. CONCURRENTLY is only allowed on a
+// view that already holds data, so the first refresh of an empty one is a plain refresh.
+// name must be a fixed identifier from the code, never user input.
+// func refreshView(ctx context.Context, db *sqlx.DB, name string) error {
+// 	var populated bool
+// 	if err := db.GetContext(ctx, &populated, `SELECT ispopulated FROM pg_matviews WHERE matviewname = $1`, name); err != nil {
+// 		return err
+// 	}
+// 	stmt := "REFRESH MATERIALIZED VIEW CONCURRENTLY " + name
+// 	if !populated {
+// 		stmt = "REFRESH MATERIALIZED VIEW " + name
+// 	}
+// 	_, err := db.ExecContext(ctx, stmt)
+// 	return err
+// }
