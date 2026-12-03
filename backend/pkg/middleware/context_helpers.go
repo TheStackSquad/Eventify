@@ -2,11 +2,16 @@
 package middleware
 
 import (
+    "database/sql"
     "errors"
     "github.com/eventify/backend/pkg/repository/vendor"
     "github.com/google/uuid"
     "github.com/gin-gonic/gin"
 )
+
+// ErrNotAVendor means the caller is signed in but owns no vendor profile (F423). Handlers answer 403 for it, not 401:
+// the person is authenticated, they just may not use a vendor-only action.
+var ErrNotAVendor = errors.New("a vendor profile is required")
 
 func ExtractVendorID(c *gin.Context, repo vendor.VendorRepository) (uuid.UUID, error) {
     // 1. Efficiency Check: See if it's already in the context from a previous call
@@ -40,8 +45,16 @@ func ExtractVendorID(c *gin.Context, repo vendor.VendorRepository) (uuid.UUID, e
     // 3. Database Lookup: Use your existing Repository
     // This bridges the gap for "just registered" vendors
     vendorProfile, err := repo.GetByOwnerID(c.Request.Context(), ownerID)
+    if errors.Is(err, sql.ErrNoRows) {
+        return uuid.Nil, ErrNotAVendor
+    }
     if err != nil {
         return uuid.Nil, errors.New("vendor identity not found — authentication required")
+    }
+
+    if vendorProfile == nil {
+        // The repository reports "this user owns no vendor" as (nil, nil); dereferencing it panicked (F423).
+        return uuid.Nil, ErrNotAVendor
     }
 
     // 4. Cache it in the Gin context for the remainder of this specific request
