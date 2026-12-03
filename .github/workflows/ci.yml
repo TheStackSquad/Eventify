@@ -17,6 +17,7 @@ permissions:
 jobs:
   frontend:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: frontend
@@ -31,12 +32,13 @@ jobs:
       - name: Tests are tracked in git
         run: test "$(git ls-files src/__tests__ | wc -l)" -gt 0
       - run: npm run lint
-      - run: npm test -- --ci --silent
+      - run: npm run test:coverage -- --ci --silent
       - name: Production dependency audit
         run: npm audit --omit=dev --audit-level=high
 
   backend:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: backend

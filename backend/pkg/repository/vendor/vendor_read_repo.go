@@ -15,12 +15,17 @@ import (
 
 // vendorAvgJoin adds the real average of each vendor's review ratings (1-5).
 // reviews has an index on (vendor_id, rating), so the aggregate is cheap at this scale.
-const vendorAvgJoin = `
-LEFT JOIN (
+// avgRatingSubquery: the real average of each vendor's review ratings (1-5). Shared by the
+// vendor list, the vendor detail page and the leaderboards so they always show the same number.
+const avgRatingSubquery = `(
     SELECT vendor_id, ROUND(AVG(rating)::numeric, 2)::float8 AS avg_rating
     FROM reviews
     GROUP BY vendor_id
-) r ON r.vendor_id = v.id`
+)`
+
+// vendorAvgJoin adds avg_rating to a query over "vendors v".
+const vendorAvgJoin = `
+LEFT JOIN ` + avgRatingSubquery + ` r ON r.vendor_id = v.id`
 
 // vendorSelect: every vendor column plus avg_rating.
 const vendorSelect = `SELECT v.*, r.avg_rating FROM vendors v` + vendorAvgJoin

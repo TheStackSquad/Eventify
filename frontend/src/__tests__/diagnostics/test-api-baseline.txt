@@ -416,7 +416,7 @@ PASS node src/__tests__/api/verificationProof.test.js
     √ when it is missing, signing throws and verifying refuses (11 ms)
     √ when it is too short, signing throws and verifying refuses (1 ms)
 
-PASS node src/__tests__/api/rateLimit.test.js
+PASS node src/__tests__/api/ratelimit.test.js
   allow
     √ allows up to the limit, then refuses (2 ms)
     √ counts each key on its own (1 ms)

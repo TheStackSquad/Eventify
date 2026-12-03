@@ -1,4 +1,4 @@
-//frontend/src/__tests__/api/verificationProof.test.js rateLimit.test.js
+//frontend/src/__tests__/api/verificationProof.test.js ratelimit.test.js
 
 /** @jest-environment node */
 const crypto = require("node:crypto");

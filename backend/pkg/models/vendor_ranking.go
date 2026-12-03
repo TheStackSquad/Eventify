@@ -31,6 +31,9 @@ type VendorRanking struct {
 	IsIdentityVerified   bool           `db:"is_identity_verified" json:"isIdentityVerified"`
 	IsBusinessVerified   sql.NullBool   `db:"is_business_verified" json:"isBusinessVerified"`
 	IsBusinessRegistered bool           `db:"is_business_registered" json:"isBusinessRegistered"`
+		// Real average of review ratings (1-5); null until the vendor has reviews.
+	// PVSScore is a trust score, not a rating.
+	AvgRating *float64 `db:"avg_rating" json:"avgRating"`
 	
 	// Metadata
 	LastUpdated time.Time `db:"last_updated" json:"lastUpdated,omitempty"`

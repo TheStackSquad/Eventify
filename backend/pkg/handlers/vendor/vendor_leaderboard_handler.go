@@ -47,12 +47,12 @@ func (h *VendorLeaderboardHandler) GetVendorOfTheMonth(c *gin.Context) {
 }
 
 func (h *VendorLeaderboardHandler) GetTopByCategories(c *gin.Context) {
-	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "5"))
+	limit := clampLimit(c.Query("limit"), 5, 50)
 
 	data, err := h.leaderboardService.GetAllCategoryLeaderboards(c.Request.Context(), limit)
 	if err != nil {
 		log.Error().Err(err).Msg("❌ Leaderboard: Bulk category fetch failed")
-		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "Failed to retrieve leaderboard"})
 		return
 	}
 
@@ -70,12 +70,12 @@ func (h *VendorLeaderboardHandler) GetTopByCategories(c *gin.Context) {
 }
 
 func (h *VendorLeaderboardHandler) GetTopByLocations(c *gin.Context) {
-	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "5"))
+	limit := clampLimit(c.Query("limit"), 5, 50)
 
 	data, err := h.leaderboardService.GetMajorLocationLeaderboards(c.Request.Context(), limit)
 	if err != nil {
 		log.Error().Err(err).Msg("❌ Leaderboard: Bulk location fetch failed")
-		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "Failed to retrieve leaderboard"})
 		return
 	}
 
@@ -94,12 +94,12 @@ func (h *VendorLeaderboardHandler) GetTopByLocations(c *gin.Context) {
 
 func (h *VendorLeaderboardHandler) GetTopVendorsByCategory(c *gin.Context) {
 	category := c.Param("category")
-	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "10"))
+	limit := clampLimit(c.Query("limit"), 10, 50)
 
 	vendors, err := h.leaderboardService.GetTopVendorsByCategory(c.Request.Context(), category, limit)
 	if err != nil {
 		log.Error().Err(err).Str("cat", category).Msg("❌ Leaderboard: Category fetch failed")
-		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "Failed to retrieve leaderboard"})
 		return
 	}
 
@@ -109,12 +109,12 @@ func (h *VendorLeaderboardHandler) GetTopVendorsByCategory(c *gin.Context) {
 func (h *VendorLeaderboardHandler) GetTopVendorsByLocation(c *gin.Context) {
 	state := c.Param("state")
 	city := c.Query("city")
-	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "10"))
+	limit := clampLimit(c.Query("limit"), 10, 50)
 
 	vendors, err := h.leaderboardService.GetTopVendorsByLocation(c.Request.Context(), state, city, limit)
 	if err != nil {
 		log.Error().Err(err).Str("state", state).Msg("❌ Leaderboard: Location fetch failed")
-		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": err.Error()})
+		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "Failed to retrieve leaderboard"})
 		return
 	}
 
@@ -135,7 +135,6 @@ func (h *VendorLeaderboardHandler) TestEndpoint(c *gin.Context) {
 		c.JSON(http.StatusServiceUnavailable, gin.H{
 			"status": "error", 
 			"message": "Database or View is not responding",
-			"error": err.Error(),
 		})
 		return
 	}
@@ -146,4 +145,16 @@ func (h *VendorLeaderboardHandler) TestEndpoint(c *gin.Context) {
 		"message":         "Leaderboard service and database view are operational",
 		"timestamp":       time.Now().Format(time.RFC3339),
 	})
+}
+// clampLimit reads a positive page size from the query string: the default when it is missing
+// or invalid, never above max.
+func clampLimit(raw string, def, max int) int {
+	n, err := strconv.Atoi(raw)
+	if err != nil || n < 1 {
+		return def
+	}
+	if n > max {
+		return max
+	}
+	return n
 }

@@ -1,93 +1,115 @@
 ================================================================================
-TEST REPORT — vendors/                                                Status: RED
+[[AUTO:BEGIN header]]
+(filled by: node scripts/test-report.mjs vendors)
+[[AUTO:END header]]
 ================================================================================
-Generated : 2026-11-14   Branch: fix/test-suite-vendors-tickets   Commit: <fill>
-Runner    : Jest <fill: npx jest --version> | Project: jsdom
-Command   : npm run test:vendors -- --silent
-Report type: BASELINE (intake), taken before any vendors fixes
 
 --- 1. VITALS ------------------------------------------------------------------
-Suites : 3 passed, 14 failed to load, 17 total
-Tests  : 112 passed, 0 failed (0 EXECUTED in 14 of 17 suites)
-Runtime: 4.5s     Coverage: not measured
-True health: UNKNOWN for 82% of suites. "112 passed" is not a health signal.
+[[AUTO:BEGIN vitals]]
+(filled by: node scripts/test-report.mjs vendors)
+[[AUTO:END vitals]]
 
 --- 2. FILE INVENTORY ----------------------------------------------------------
-LOAD FAIL  vendorTransformers      src/app/vendor/utils/vendorTransformers
-LOAD FAIL  vendorSlugHelper        src/utils/helper/vendorSlugHelper
-LOAD FAIL  vendorValidate          src/utils/validate/vendorValidate
-LOAD FAIL  vendorUtils             .../vendorProfileWrapper/utils/vendorUtils
-LOAD FAIL  vendorSubmission        src/app/vendor/hooks/useVendorSubmission
-LOAD FAIL  vendorProfilePage       src/app/vendor/[id]/page.js
-LOAD FAIL  vendorManagementView    src/components/dashboard/vendorComponents/vendorDashboard.js
-LOAD FAIL  vendorListingPage       src/app/vendor/vendorListingPage
-LOAD FAIL  vNINVerificationField   .../components/form/vNINVerificationField.jsx
-LOAD FAIL  CACVerificationField    .../components/form/CACVerificationField.js
-LOAD FAIL  vendorFormHandler       .../handlers/useVendorFormHandler
-LOAD FAIL  vendorClientDetails     src/app/vendor/[id]/vendorClientDetails
-LOAD FAIL  vendorProfileDetail     .../vendorProfileWrapper/vendorProfileDetail
-LOAD FAIL  vendorCard              src/components/vendorUI/VendorCard
-PASS (112) vendorImageRoute        src/app/api/vendor-image/route.js (ran under jsdom; belongs in node)
-PASS       vendorTrustScoreCard    <fill source path>
-PASS       rateVendor.test.jsx     src/components/common/rateVendor.js
-Cause of all 14 load failures: relative import ../__fixtures__/* broke when the
-tests moved one directory deeper.
+[[AUTO:BEGIN inventory]]
+(filled by: node scripts/test-report.mjs vendors)
+[[AUTO:END inventory]]
+Subjects under test (written by hand):
+  CACVerificationField.test.js   components/vendorUI/components/form/CACVerificationField.js
+  vNINVerificationField.test.js  .../form/vNINVerificationField.jsx
+  selectField.test.js            .../form/selectedField.js (custom combobox)
+  vendorCard.test.js             .../components/cards/vendorCard.js
+  vendorListingPage.test.js      src/app/vendor/vendorListingPage.js
+  vendorClientDetails.test.js    src/app/vendor/[id]/vendorClientDetails.js
+  vendorProfilePage.test.js      src/app/vendor/[id]/page.js
+  vendorProfileDetail.test.js    .../vendorProfileWrapper/vendorProfileDetail.js (+ contact reveal)
+  vendorManagementView.test.js   src/components/dashboard/vendorComponents/vendorDashboard.js
+  vendorFormHandler.test.js      .../handlers/useVendorFormHandler.js
+  vendorSubmission.test.js       src/app/vendor/hooks/useVendorSubmission.js
+  vendorTransformers.test.js     src/app/vendor/utils/vendorTransformers.js
+  vendorValidate.test.js         src/utils/validate/vendorValidate.js
+  vendorSlugHelper.test.js, vendorUtils.test.js, vendorTrustScoreCard.test.js
+  vendorContract.test.js         fixtures vs real response shapes and payload limits
+  rateVendor.test.jsx            src/components/common/rateVendor.js
+Image route tests moved to the api domain (see api/TEST_REPORT.txt).
+Also run by test:vendors: vendorFormHandlerSubmit.test.js (when merged).
 
---- 3. WHAT IS PROVEN (from the 3 suites that ran) -----------------------------
-- vendor-image POST: missing file, >5MB rejected, exactly 5MB accepted, MIME
-  allowlist (svg rejected), filename sanitization, vendorId path, 429/507/500
-  mapping, dev-only error details.
-- vendor-image DELETE: missing/invalid url rejected, 404/500 mapping.
-- trust card: tiers (>=80 Excellent, 60-79 Good, 40-59 Fair, <40 Needs
-  Improvement), verification labels, trend, account status, metrics.
-- rateVendor: rendering, star interaction, field state, payload, validation.
-NOT PROVEN: everything in the 14 unloaded suites; any schema contract, VNIN
-masking/locking, name override, accessibility or viewport behavior.
+--- 3. WHAT IS PROVEN (behaviors covered) --------------------------------------
+- vNIN and CAC verification fields: input formats, success and failure states,
+  proofs handed to the form, locking of verified values  [vNIN/CAC field tests]
+- Form handler: verified identity overrides typed names, a failed or incomplete
+  verification never locks the form, create mode requires verification  [vendorFormHandler tests]
+- Submission payload is converted to the backend shape; no verified flags, email or
+  owner id are sent from the client  [vendorSubmission, vendorTransformers]
+- A saved vNIN is shown only as its last 4 characters  [vendorTransformers]
+- Validation limits match the database (name, description, phone, city, price max 21474836)  [vendorValidate]
+- Custom dropdown: opens inside the screen, search, keyboard, Escape and focus  [selectField]
+- Vendor card: category labels, city and state, CAC badge, real review average, "New"
+  when there are no reviews  [vendorCard]
+- Contact details are revealed by a signed-in user on request, never rendered for the
+  public  [vendorProfileDetail]
+- Listing page: filters, search, pagination state  [vendorListingPage]
+NOT PROVEN by Jest: layout and viewport behavior (see e2e/vendor-form.spec.mjs, 76
+passing Playwright checks at seven sizes), the real provider calls, and the Load more
+page appending (no Jest test yet; add one that renders two pages).
 
 --- 4. FINDINGS ----------------------------------------------------------------
-V-01 BLOCKER  14 suites cannot load (fixture paths). Fix: @/__fixtures__ alias.
-V-02 HIGH     SECURITY. vendor-image DELETE host check uses .includes();
-              https://evil.com/blob.vercel-storage.com/file.jpg is accepted and
-              del() is called. Test [GAP 3] asserts the bug as correct.
-V-03 MEDIUM   vendor-image filename sanitizer keeps dots; ".." survives ([GAP 2]).
-V-04 MEDIUM   vendorImageRoute runs in jsdom; must run in node.
-V-05 MEDIUM   rateVendor: dead validateForm, requireUserInfo not passed, silent
-              onError, hoverRating not reset, setTimeout without cleanup.
-V-06 PROCESS  [GAP] tests assert buggy behavior as expected. Convert to it.failing.
-V-07 HIGH     vendorFileInputField calls toastAlert without importing it
-              (ReferenceError on a >5MB file). Fixed in the rewritten component.
-CONTRACT RISKS (to be pinned by tests): minPrice int32 kobo overflow; status
-'draft' missing in Go; tier vocabulary mismatch; null vs '' normalization;
-VNIN raw 16 chars; length limits incl. multi-byte; state/category value sets;
-fixtures contain fields the backend never sends.
+Fixed since the 2026-11-14 baseline:
+  V-01 14 suites could not load (fixture paths) | fixed (@/__fixtures__ alias)
+  V-02 vendor-image DELETE accepted look-alike hosts | fixed (host, https and owner-folder check)
+  V-03 vendor-image filename sanitizer kept ".." | fixed
+  V-04 route tests ran under jsdom | fixed (moved to api/, node project)
+  V-06 [GAP] tests asserted bugs as correct | fixed for the image routes
+  V-07 vendorFileInputField used toastAlert without importing it | fixed (component rewritten)
+  Public vendor response exposed email, phone and middle name | fixed (phone is an
+      authenticated, rate-limited reveal; email is not collected)
+  Star rating was pvsScore/20 | fixed on the vendor list and detail (real review average)
+  A search with no match removed the search box | fixed (list view keeps it)
+  Load more replaced the list instead of appending | fixed (page keeps loaded pages)
+Open:
+  F-1 For-You and leaderboard showed pvsScore/20 as a rating and "5.0" for no
+      reviews | fix prepared in this pass (leaderboard query, transformer, two components)
+  F-2 useVendorFormHandler vNIN mismatch check was case-sensitive | patch prepared
+  V-05 rateVendor: dead validateForm, silent onError, setTimeout without cleanup |
+      not re-verified in this pass
+Coverage gaps: useVendorFormHandler.js was 76% of statements and 63% of branches;
+  currency.js 56%; the vendor card and list view were missing from the coverage
+  allowlist because their paths were stale.
+Security/PII: tests use fake values only; the vNIN never appears in logs, proofs or
+  responses (see api/TEST_REPORT.txt).
 
---- 5. FAILURE DETAIL ----------------------------------------------------------
-Not available until V-01 is fixed.
+--- 5. FAILURE DETAIL (only for failing tests) ---------------------------------
+None at the last run.
 
 --- 6. ENVIRONMENT & MOCKING NOTES ---------------------------------------------
-jsdom has no URL.createObjectURL: stub in jest.setup.js for the new file input.
-jsdom does no layout: viewport and "opens within viewport" claims need Playwright.
+jsdom has no layout: viewport claims are proven in Playwright, not here.
+jsdom has no URL.createObjectURL: stubbed in jest.setup.js for the file input.
+Fixtures are in src/__fixtures__/vendorFixtures.js and must stay subsets of the real
+API shapes (vendorContract.test.js guards this).
 Tailwind 4 applies hover variants only on hover-capable devices.
 
 --- 7. CHANGE LOG --------------------------------------------------------------
-2026-11-14 baseline captured (3/17 suites ran).
+2026-11-14 baseline: 3 of 17 suites ran (14 failed to load)
+2026-11-20..29 owner+agent  verification hardening, vendor form, custom dropdown, avgRating,
+                            contact reveal, listing pagination, fixture alias fix
+                            17 suites -> 18 suites, 558 tests, 0 failing
 
---- 8. OPEN QUESTIONS ----------------------------------------------------------
-Q1 Public response exposes names, email, phone and CAC to unauthenticated callers:
-   intended? Q2 Name precedence when VNIN and CAC disagree. Q3 Status and tier
-   vocabularies. Q4 Where is vendors.email set (not visible in the form)?
-Q5 Is minPrice entered in naira and stored in kobo?
+--- 8. OPEN QUESTIONS (need a human decision) ----------------------------------
+- Is minPrice entered in naira and stored in kobo? The contract tests pin the limit; the
+  unit was not re-verified in this pass.
+- Status and tier vocabularies between the frontend and Go were not re-verified.
 
---- 9. NEXT ACTIONS ------------------------------------------------------------
-1. Fixture alias fix + move route tests to api/ | done when all 17 suites load.
-2. Triage real failures, fix drift | done when 0 failing.
-3. Contract suite vs schema/Go model | done when fixtures are subsets of the
-   real response shapes and payload limits are pinned.
-4. VNIN mask/lock + name override tests | done when sec. 4 cases pass.
-5. Fix V-02/V-03 in route, flip GAP tests.
-6. Playwright viewport + jest-axe suites for the vendor form.
+--- 9. NEXT ACTIONS (ordered, for the next agent) ------------------------------
+1. Apply the For-You rating fix and update forYouTransformer and forYouComponents tests |
+   files: leaderboard repo, transformer.js | done when: /for-you shows real averages or "New"
+2. Add a Load more test that renders two pages | files: vendorListingPage.test.js |
+   done when: page 1 and page 2 vendors are both on screen
+3. Cover the vNIN case-insensitive match | files: vendorFormHandlerSubmit.test.js |
+   done when: the "case-insensitive" test passes
+4. Playwright specs for the vendor list and search, and for vNIN and CAC with the
+   provider sandboxes | files: frontend/e2e | done when: npm run e2e passes
 
 --- 10. HOW TO RE-VERIFY -------------------------------------------------------
 npm run test:vendors -- --silent
-npx jest src/__tests__/vendors/<file> --verbose
+node scripts/test-report.mjs vendors        (refreshes sections 1 and 2)
+npm run e2e                                 (layout and viewport checks)
 ================================================================================
