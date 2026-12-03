@@ -1,7 +1,7 @@
 // frontend/src/components/modal/contactVendorModal.js
 "use client";
 
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useCallback, useRef, useId } from "react";
 import Image from "next/image";
 import {
   Mail,
@@ -35,7 +35,8 @@ const ContactVendorModal = ({
   const [imageError, setImageError] = useState(false);
   const [imageLoading, setImageLoading] = useState(true);
   const successTimerRef = useRef(null);
-
+  const fieldId = useId(); 
+  
   const clearSuccessTimer = useCallback(() => {
     if (successTimerRef.current !== null) {
       clearTimeout(successTimerRef.current);
@@ -129,7 +130,14 @@ const ContactVendorModal = ({
     if (!validateForm()) return;
 
     try {
-      await sendInquiry({ vendorId, formData });
+            await sendInquiry({
+              vendorId,
+              formData: {
+                name: (formData.name || "").trim(),
+                email: (formData.email || "").trim(),
+                message: (formData.message || "").trim(),
+              },
+            });
     } catch (err) {
       // Errors handled by useContact hook and boundary
       console.error("Inquiry submission error:", err);
@@ -244,12 +252,16 @@ const ContactVendorModal = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 {/* Name Input */}
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase tracking-[0.15em] text-gray-500 dark:text-gray-400 ml-1">
+                  <label
+                    htmlFor={`${fieldId}-name`}
+                    className="text-[10px] font-black uppercase tracking-[0.15em] text-gray-500 dark:text-gray-400 ml-1"
+                  >
                     Your Name
                   </label>
                   <div className="relative group">
                     <User className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 group-focus-within:text-indigo-600 transition-colors pointer-events-none" />
                     <input
+                      id={`${fieldId}-name`}
                       type="text"
                       name="name"
                       value={formData.name}
@@ -277,12 +289,16 @@ const ContactVendorModal = ({
 
                 {/* Email Input */}
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase tracking-[0.15em] text-gray-500 dark:text-gray-400 ml-1">
+                  <label
+                    htmlFor={`${fieldId}-email`}
+                    className="text-[10px] font-black uppercase tracking-[0.15em] text-gray-500 dark:text-gray-400 ml-1"
+                  >
                     Email Address
                   </label>
                   <div className="relative group">
                     <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400 group-focus-within:text-indigo-600 transition-colors pointer-events-none" />
                     <input
+                      id={`${fieldId}-email`}
                       type="email"
                       name="email"
                       value={formData.email}
@@ -311,10 +327,14 @@ const ContactVendorModal = ({
 
               {/* Message Textarea */}
               <div className="space-y-2">
-                <label className="text-[10px] font-black uppercase tracking-[0.15em] text-gray-500 dark:text-gray-400 ml-1">
+                <label
+                  htmlFor={`${fieldId}-message`}
+                  className="text-[10px] font-black uppercase tracking-[0.15em] text-gray-500 dark:text-gray-400 ml-1"
+                >
                   Inquiry Details
                 </label>
                 <textarea
+                  id={`${fieldId}-message`}
                   name="message"
                   value={formData.message}
                   onChange={handleChange}
