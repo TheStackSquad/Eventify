@@ -124,10 +124,10 @@ const collectCoverageFrom = [
 // script: a subset of tests can never satisfy a global threshold.
 const coverageThreshold = {
   global: {
-    branches: 75,
-    functions: 78,
-    lines: 83,
-    statements: 83,
+    branches: 85,
+    functions: 86,
+    lines: 91,
+    statements: 91,
   },
 };
 
