@@ -43,6 +43,7 @@
   },
   "overrides": {
     "zod": "^4.6.6",
+    "cross-spawn": "^7.1.2",
     "next": {
       "postcss": "8.5.33"
     }
