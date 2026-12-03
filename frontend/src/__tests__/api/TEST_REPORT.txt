@@ -105,6 +105,13 @@ Coverage (npm run test:coverage, 2026-12-01), statements / branches: event-image
   ratelimit.js was not in that run: confirm it after the allowlist fix.
 Security/PII: tests assert the vNIN never reaches logs, proofs, or error messages; all
   values in tests are fake; the only key-like string is the placeholder fc_test_abc.
+  Mutation testing (Stryker, command runner, 2026-12-03): server helpers 93% (blobPaths 100,
+  verificationProof 97, fastcac 94, requireUser 89, dojah 88); routes: vnin-verify 95,
+  verify-business 95, vendor-image 94, feedback-image 82, event-image 75. Survivors left in the
+  helpers are mostly equivalent changes (optional chaining in code that already fails closed)
+  and log text. 83 tests in mutationGapsServer/mutationGapsRoutes closed the real gaps:
+  regex anchors, rate-limit windows, per-minute idempotency buckets, proof version and
+  expiry, signature length, secret length, host checks.
 
 --- 5. FAILURE DETAIL (only for failing tests) ---------------------------------
 None. Every test passes.
@@ -141,7 +148,7 @@ commits 9670043..e0a51cd tests aligned with the hardened routes, authentication 
 - Should event-image DELETE keep swallowing storage errors (A-1)?
 
 --- 9. NEXT ACTIONS (ordered, for the next agent) ------------------------------
-2. "Stryker config committed (command runner); first run pending".
+2. Close the event-image and feedback-image survivors | files: the two route tests | done when: both score 90% or more.
 3. Playwright specs for the vNIN and CAC flows against the provider sandboxes | files:
    frontend/e2e | done when: npm run e2e passes with sandbox keys
 4. Decide the shared rate-limit store (see section 8).
