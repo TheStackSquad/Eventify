@@ -285,13 +285,15 @@ describe("submit in create mode", () => {
     );
   });
 
-  it("shows the message of a failed submission", async () => {
-    mockSubmit.mockRejectedValue(new Error("Boom"));
-    const { result } = setup();
-    verifyIdentity(result);
-    await submit(result);
-    expect(toastAlert.error).toHaveBeenCalledWith("Boom");
-  });
+    it("shows the message of a failed submission", async () => {
+      mockSubmit.mockRejectedValue(new Error("Boom"));
+      const { result } = setup();
+      type(result, "vnin", "AB012345678910YZ");
+      verifyIdentity(result);
+      await submit(result);
+      expect(mockSubmit).toHaveBeenCalledTimes(1);
+      expect(toastAlert.error).toHaveBeenCalledWith("Boom");
+    });
 });
 
 describe("edit mode", () => {
