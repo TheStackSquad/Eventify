@@ -7,5 +7,5 @@ function Test-AuthVendorGuard {
     $r = Invoke-AuthHttp -Method POST -Path '/api/v1/subscription/initiate' -Jar $s.Jar -Headers $h -Body '{"tier":"basic"}'
     Check 'AUTH-P6' 'a customer without a vendor profile is refused a vendor-only action with 403, not a server error' '403' "$($r.Status)" ($r.Status -eq 403)
     $m = Invoke-AuthHttp -Method GET -Path '/api/v1/subscription/me' -Jar $s.Jar
-    Add-Result 'AUTH-P7' 'what a customer without a vendor profile gets from /subscription/me' 'observation only' "HTTP $($m.Status)" 'INFO'
+    Check 'AUTH-P7' 'a customer without a vendor profile is refused /subscription/me with 403' '403' "$($m.Status)" ($m.Status -eq 403)
 }
