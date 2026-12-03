@@ -92,15 +92,18 @@ export async function POST(request) {
       env: isSandbox() ? "sandbox" : "live",
     });
 
-    return NextResponse.json({
-      success: true,
-      verified: true,
-      firstName: holder.firstName,
-      middleName: holder.middleName,
-      lastName: holder.lastName,
-      last4,
-      proof,
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        verified: true,
+        firstName: holder.firstName,
+        middleName: holder.middleName,
+        lastName: holder.lastName,
+        last4,
+        proof,
+      },
+      { status: 200 },
+    );
   } catch (error) {
     return handleError(error);
   }

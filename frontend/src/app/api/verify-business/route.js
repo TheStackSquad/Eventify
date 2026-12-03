@@ -159,14 +159,17 @@ export async function POST(request) {
       env: testMode ? "sandbox" : "live",
     });
 
-    return NextResponse.json({
-      success: true,
-      verified: true,
-      companyName: pre.registeredName,
-      registrationNumber: registration,
-      status: pre.status,
-      proof,
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        verified: true,
+        companyName: pre.registeredName,
+        registrationNumber: registration,
+        status: pre.status,
+        proof,
+      },
+      { status: 200 },
+    );
   } catch (error) {
     return handleError(error);
   }
