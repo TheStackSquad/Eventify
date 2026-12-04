@@ -31,7 +31,6 @@ Subjects under test (written by hand):
   vendorContract.test.js         fixtures vs real response shapes and payload limits
   rateVendor.test.jsx            src/components/common/rateVendor.js
 Image route tests moved to the api domain (see api/TEST_REPORT.txt).
-Also run by test:vendors: vendorFormHandlerSubmit.test.js (when merged).
 
 --- 3. WHAT IS PROVEN (behaviors covered) --------------------------------------
 - vNIN and CAC verification fields: input formats, success and failure states,
@@ -49,8 +48,7 @@ Also run by test:vendors: vendorFormHandlerSubmit.test.js (when merged).
   public  [vendorProfileDetail]
 - Listing page: filters, search, pagination state  [vendorListingPage]
 NOT PROVEN by Jest: layout and viewport behavior (see e2e/vendor-form.spec.mjs, 76
-passing Playwright checks at seven sizes), the real provider calls, and the Load more
-page appending (no Jest test yet; add one that renders two pages).
+passing Playwright checks at seven sizes), the real provider calls, and real provider calls (covered in api/ with fetch mocked).
 
 --- 4. FINDINGS ----------------------------------------------------------------
 Fixed since the 2026-11-14 baseline:
@@ -66,11 +64,14 @@ Fixed since the 2026-11-14 baseline:
   A search with no match removed the search box | fixed (list view keeps it)
   Load more replaced the list instead of appending | fixed (page keeps loaded pages)
 Open:
-  F-1 For-You and leaderboard showed pvsScore/20 as a rating and "5.0" for no
-      reviews | fix prepared in this pass (leaderboard query, transformer, two components)
-  F-2 useVendorFormHandler vNIN mismatch check was case-sensitive | patch prepared
-  V-05 rateVendor: dead validateForm, silent onError, setTimeout without cleanup |
-      not re-verified in this pass
+ Fixed in the 2026-12 pass:
+  F-1 For-You and leaderboard showed pvsScore/20 as a rating and "5.0" for no reviews | fixed:
+      the leaderboard queries return avgRating, the transformer maps it, "New" when there are
+      no reviews; checked on the rig (Elite Events Planning shows 4.33)
+  F-2 useVendorFormHandler compared the typed and verified vNIN with case | fixed, tested
+  F-3 the leaderboard refresh failed on a new database (CONCURRENTLY on an empty view) | fixed
+Open:
+  V-05 rateVendor: dead validateForm, silent onError, setTimeout without cleanup | not re-verified
 Coverage gaps: useVendorFormHandler.js was 76% of statements and 63% of branches;
   currency.js 56%; the vendor card and list view were missing from the coverage
   allowlist because their paths were stale.
@@ -99,14 +100,11 @@ Tailwind 4 applies hover variants only on hover-capable devices.
 - Status and tier vocabularies between the frontend and Go were not re-verified.
 
 --- 9. NEXT ACTIONS (ordered, for the next agent) ------------------------------
-1. Apply the For-You rating fix and update forYouTransformer and forYouComponents tests |
-   files: leaderboard repo, transformer.js | done when: /for-you shows real averages or "New"
-2. Add a Load more test that renders two pages | files: vendorListingPage.test.js |
-   done when: page 1 and page 2 vendors are both on screen
-3. Cover the vNIN case-insensitive match | files: vendorFormHandlerSubmit.test.js |
-   done when: the "case-insensitive" test passes
-4. Playwright specs for the vendor list and search, and for vNIN and CAC with the
+1. Playwright specs for the vendor list, search and Load more, and for vNIN and CAC with the
    provider sandboxes | files: frontend/e2e | done when: npm run e2e passes
+2. Mutation run on useVendorFormHandler.js, vendorValidate.js and the two verification fields |
+   done when: the score is 85% or more
+3. Cover rateVendor (V-05) | files: src/components/common/rateVendor.js
 
 --- 10. HOW TO RE-VERIFY -------------------------------------------------------
 npm run test:vendors -- --silent

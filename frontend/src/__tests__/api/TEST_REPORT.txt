@@ -3,7 +3,7 @@
 ================================================================================
 [[AUTO:BEGIN header]]
 TEST REPORT — api/                                        Status: GREEN
-Generated : 2026-12-02 03:05   Branch: test/e2e-mobile   Commit: 18a645a
+Generated : 2026-12-03 18:44   Branch: test/e2e-mobile   Commit: 681e8d0
 Runner    : Jest 30.5.2 | Node v22.17.1 | Project(s): node
 Command   : npm run test:api
 [[AUTO:END header]]
@@ -11,8 +11,8 @@ Command   : npm run test:api
 
 --- 1. VITALS ------------------------------------------------------------------
 [[AUTO:BEGIN vitals]]
-Suites : 13/13        Tests : 377 passed, 0 failed, 0 skipped
-Runtime: 6.0s (wall clock, including start-up)   Flaky/timeouts observed: not assessed by this script
+Suites : 16/16        Tests : 546 passed, 0 failed, 0 skipped
+Runtime: 4.4s (wall clock, including start-up)   Flaky/timeouts observed: not assessed by this script
 Coverage: not measured here (npm run test:coverage)
 [[AUTO:END vitals]]
 
@@ -23,6 +23,9 @@ eventImageRoute.test.js            28 tests    PASS
 eventsApi.test.js                  15 tests    PASS
 feedbackImageRoute.test.js         32 tests    PASS
 middleware.test.js                 85 tests    PASS
+mutationGapsImageRoutes.test.js    86 tests    PASS
+mutationGapsRoutes.test.js         55 tests    PASS
+mutationGapsServer.test.js         28 tests    PASS
 providerClients.test.js            42 tests    PASS
 rateLimit.test.js                  4 tests     PASS
 requireUser.test.js                18 tests    PASS
@@ -46,7 +49,9 @@ Subjects under test (written by hand):
   providerClients.test.js       src/utils/server/dojah.js, src/utils/server/fastcac.js
   eventsApi.test.js             src/services/eventsApi.js (axios mocked); added by the event-form work on main
   sniffImage.test.js            src/utils/server/sniffImage.js (image type from file contents); added on main
+  
 Helpers/fixtures that are not tests: none. Each file builds its own fake request.
+mutationGaps*.test.js tests written from Stryker survivors; cover the files listed above.
 
 --- 3. WHAT IS PROVEN (behaviors covered) --------------------------------------
 - Image uploads and deletes need a real session verified with the Go API; a
@@ -105,13 +110,14 @@ Coverage (npm run test:coverage, 2026-12-01), statements / branches: event-image
   ratelimit.js was not in that run: confirm it after the allowlist fix.
 Security/PII: tests assert the vNIN never reaches logs, proofs, or error messages; all
   values in tests are fake; the only key-like string is the placeholder fc_test_abc.
-  Mutation testing (Stryker, command runner, 2026-12-03): server helpers 93% (blobPaths 100,
-  verificationProof 97, fastcac 94, requireUser 89, dojah 88); routes: vnin-verify 95,
-  verify-business 95, vendor-image 94, feedback-image 82, event-image 75. Survivors left in the
-  helpers are mostly equivalent changes (optional chaining in code that already fails closed)
-  and log text. 83 tests in mutationGapsServer/mutationGapsRoutes closed the real gaps:
-  regex anchors, rate-limit windows, per-minute idempotency buckets, proof version and
-  expiry, signature length, secret length, host checks.
+
+Mutation testing (Stryker, command runner, 2026-12-03): server helpers 93% (blobPaths 100,
+  verificationProof 97, fastcac 94, requireUser 89, dojah 88); routes: event-image 99,
+  vnin-verify 95, verify-business 95, vendor-image 94, feedback-image 97. What survives is
+  equivalent (optional chaining in code that already fails closed, dead fallbacks) or log
+  text. mutationGapsServer, mutationGapsRoutes and mutationGapsImageRoutes (169 tests)
+  closed the real gaps: regex anchors, rate-limit windows, per-minute idempotency buckets,
+  proof version, expiry and signature length, host checks, event id and file type checks.
 
 --- 5. FAILURE DETAIL (only for failing tests) ---------------------------------
 None. Every test passes.
@@ -148,7 +154,7 @@ commits 9670043..e0a51cd tests aligned with the hardened routes, authentication 
 - Should event-image DELETE keep swallowing storage errors (A-1)?
 
 --- 9. NEXT ACTIONS (ordered, for the next agent) ------------------------------
-2. Close the event-image and feedback-image survivors | files: the two route tests | done when: both score 90% or more.
+2. Re-run Stryker after any change to the verification or upload code | files: frontend/stryker.config.json | done when: the score stays at 90% or more.
 3. Playwright specs for the vNIN and CAC flows against the provider sandboxes | files:
    frontend/e2e | done when: npm run e2e passes with sandbox keys
 4. Decide the shared rate-limit store (see section 8).
