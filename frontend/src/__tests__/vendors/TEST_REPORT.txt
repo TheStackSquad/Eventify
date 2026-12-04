@@ -1,17 +1,41 @@
 ================================================================================
 [[AUTO:BEGIN header]]
-(filled by: node scripts/test-report.mjs vendors)
+TEST REPORT — vendors/                                    Status: GREEN
+Generated : 2026-12-04 03:56   Branch: test/e2e-mobile   Commit: 5128263
+Runner    : Jest 30.5.2 | Node v22.17.1 | Project(s): jsdom
+Command   : npm run test:vendors
 [[AUTO:END header]]
 ================================================================================
 
 --- 1. VITALS ------------------------------------------------------------------
 [[AUTO:BEGIN vitals]]
-(filled by: node scripts/test-report.mjs vendors)
+Suites : 20/20        Tests : 588 passed, 0 failed, 0 skipped
+Runtime: 11.5s (wall clock, including start-up)   Flaky/timeouts observed: not assessed by this script
+Coverage: not measured here (npm run test:coverage)
 [[AUTO:END vitals]]
 
 --- 2. FILE INVENTORY ----------------------------------------------------------
 [[AUTO:BEGIN inventory]]
-(filled by: node scripts/test-report.mjs vendors)
+CACVerificationField.test.js       29 tests    PASS
+rateVendor.test.jsx                33 tests    PASS
+selectField.test.js                21 tests    PASS
+vNINVerificationField.test.js      28 tests    PASS
+vendorCard.test.js                 33 tests    PASS
+vendorClientDetails.test.js        20 tests    PASS
+vendorContract.test.js             24 tests    PASS
+vendorFormHandler.test.js          33 tests    PASS
+vendorFormHandlerSubmit.test.js    22 tests    PASS
+vendorListingLoadMore.test.js      8 tests     PASS
+vendorListingPage.test.js          16 tests    PASS
+vendorManagementView.test.js       16 tests    PASS
+vendorProfileDetail.test.js        59 tests    PASS
+vendorProfilePage.test.js          14 tests    PASS
+vendorSlugHelper.test.js           31 tests    PASS
+vendorSubmission.test.js           22 tests    PASS
+vendorTransformers.test.js         49 tests    PASS
+vendorTrustScoreCard.test.js       36 tests    PASS
+vendorUtils.test.js                28 tests    PASS
+vendorValidate.test.js             66 tests    PASS
 [[AUTO:END inventory]]
 Subjects under test (written by hand):
   CACVerificationField.test.js   components/vendorUI/components/form/CACVerificationField.js
