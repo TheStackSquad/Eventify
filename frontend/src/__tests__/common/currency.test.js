@@ -286,6 +286,7 @@ describe("formatNumber (counts)", () => {
     [1000000, "1M"],
     [1234567, "1.2M"],
     [2500000000, "2.5B"],
+    [999960000000, "1000B"],
     [-1500, "-1.5K"],
     [null, "0"],
     ["abc", "0"],
@@ -298,6 +299,8 @@ describe("formatPrice (kobo in, compact)", () => {
     [100000, "₦1K"],
     [250000000, "₦2.5M"],
     [50000, "₦500"],
+    [100000000, "₦1M"],
+    [1000000000, "₦10M"],
   ])("%p becomes %p", (kobo, text) => expect(formatPrice(kobo)).toBe(text));
 
   it("says FREE for 0 and ₦0 when there is no value", () => {
