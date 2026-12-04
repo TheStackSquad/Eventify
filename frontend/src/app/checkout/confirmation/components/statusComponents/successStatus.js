@@ -4,7 +4,7 @@ import { CheckCircle, Download } from "lucide-react";
 import Link from "next/link";
 
 export function SuccessStatus({ paymentData, trxref, formatCurrency }) {
-  console.log("payment Data:", paymentData);
+  //console.log("payment Data:", paymentData);
 
   // ✅ FIX: Handle the actual data structure from backend
   const amountPaid = paymentData?.amountPaid || paymentData?.finalTotal || 0;
