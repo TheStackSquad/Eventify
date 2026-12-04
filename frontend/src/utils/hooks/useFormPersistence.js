@@ -41,7 +41,7 @@ export function clearDraft(key) {
 export function useFormPersistence(
   formData,
   storageKey,
-  { delay = 500, enabled = true } = {},
+  { delay = 1000, enabled = true } = {},
 ) {
   const debouncedData = useDebounce(formData, delay);
   const [saveStatus, setSaveStatus] = useState("idle"); // idle | saving | saved | error

@@ -6,11 +6,13 @@ import { motion, AnimatePresence } from "framer-motion";
 import { User, Mail, Phone } from "lucide-react";
 import { useFormPersistence } from "@/utils/hooks/useFormPersistence";
 import { validateCustomerInfo } from "@/utils/validate/customerValidate";
+import {
+  CHECKOUT_CUSTOMER_DRAFT_KEY as STORAGE_KEY,
+  CHECKOUT_DRAFT_DISMISSED_KEY as DRAFT_DISMISSED_KEY,
+  NIGERIAN_STATES,
+} from "@/utils/constants/globalConstants";
 import SaveStatusIndicator from "./saveStatusIndicator";
 import DraftRecoveryBanner from "./draftRecoveryBanner";
-
-const STORAGE_KEY = "checkout_customer_draft";
-const DRAFT_DISMISSED_KEY = "checkout_draft_dismissed";
 
 // Nested component to display errors
 const ErrorMessage = ({ field, errors, touched }) =>
@@ -47,8 +49,6 @@ export default function CustomerForm({
       country: user.country || "Nigeria",
     };
   }, []);
-
-  // Initialize form data
 
   // Initialize form data
   const [formData, setFormData] = useState(() => {
@@ -174,6 +174,7 @@ export default function CustomerForm({
 
   // Optimized change handler - batch state updates
   const handleChange = useCallback((field, value) => {
+    userEditedRef.current = true;
     setFormData((prev) => ({ ...prev, [field]: value }));
   }, []);
 
@@ -190,47 +191,6 @@ export default function CustomerForm({
       }`,
     [errors, touched],
   );
-
-  // Array of Nigerian states for dropdown
-  const NigerianStates = [
-    "Abia",
-    "Adamawa",
-    "Akwa Ibom",
-    "Anambra",
-    "Bauchi",
-    "Bayelsa",
-    "Benue",
-    "Borno",
-    "Cross River",
-    "Delta",
-    "Ebonyi",
-    "Edo",
-    "Ekiti",
-    "Enugu",
-    "FCT Abuja",
-    "Gombe",
-    "Imo",
-    "Jigawa",
-    "Kaduna",
-    "Kano",
-    "Katsina",
-    "Kebbi",
-    "Kogi",
-    "Kwara",
-    "Lagos",
-    "Nasarawa",
-    "Niger",
-    "Ogun",
-    "Ondo",
-    "Osun",
-    "Oyo",
-    "Plateau",
-    "Rivers",
-    "Sokoto",
-    "Taraba",
-    "Yobe",
-    "Zamfara",
-  ];
 
   return (
     <div className="space-y-6">
@@ -396,7 +356,7 @@ export default function CustomerForm({
             autoComplete="address-level1"
           >
             <option value="">Select State</option>
-            {NigerianStates.map((state) => (
+            {NIGERIAN_STATES.map((state) => (
               <option key={state} value={state}>
                 {state}
               </option>
