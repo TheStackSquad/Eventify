@@ -106,7 +106,7 @@ export default function CustomerForm({
   const { saveStatus, clearData } = useFormPersistence(
     formData,
     STORAGE_KEY,
-    1000, // 1 second debounce - good balance for low-end devices
+    { delay: 1000 }, // 1 second debounce - good balance for low-end devices
   );
 
   // Show draft recovery banner only once on mount
