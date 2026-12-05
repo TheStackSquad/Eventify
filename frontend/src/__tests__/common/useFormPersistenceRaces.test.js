@@ -26,18 +26,18 @@ describe("draft persistence races", () => {
     expect(window.localStorage.getItem(KEY)).toBeNull();
   });
 
-  it("saves once typing stops, and not before the delay", () => {
-    const { rerender } = setup({ name: "" });
-    rerender({ d: { name: "Ada" } });
-    act(() => {
-      jest.advanceTimersByTime(499);
-    });
-    expect(window.localStorage.getItem(KEY)).toBeNull();
-    act(() => {
-      jest.advanceTimersByTime(1);
-    });
-    expect(JSON.parse(window.localStorage.getItem(KEY)).data.name).toBe("Ada");
+it("saves once typing stops, and not before the delay", () => {
+  const { rerender } = setup({ name: "" });
+  rerender({ d: { name: "Ada" } });
+  act(() => {
+    jest.advanceTimersByTime(999);
   });
+  expect(window.localStorage.getItem(KEY)).toBeNull();
+  act(() => {
+    jest.advanceTimersByTime(1);
+  });
+  expect(JSON.parse(window.localStorage.getItem(KEY)).data.name).toBe("Ada");
+});
 
   // Known gap: a write that was already pending when clearData() runs saves the draft again.
   // Remove .failing when the hook cancels pending writes on clear.
