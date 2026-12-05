@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/lib/pq"
 	"github.com/eventify/backend/pkg/models"
 	"github.com/google/uuid"
 )
@@ -53,12 +54,29 @@ var vendorOrderAliases = map[string]string{
 	"price_desc": "price_high", "highest_price": "price_high", "price-high": "price_high",
 	"recent": "newest", "latest": "newest", "created_at": "newest",
 	"a-z": "name", "name_asc": "name",
+	"createdat": "newest",
+	"reviewcount": "reviews",
 }
 
 const defaultVendorOrder = "is_identity_verified DESC, pvs_score DESC, created_at DESC"
 
 func buildVendorOrder(sortBy string) string {
 	key := strings.ToLower(strings.TrimSpace(sortBy))
+	dir := ""
+	if i := strings.Index(key, ":"); i >= 0 {
+		key, dir = key[:i], strings.TrimSpace(key[i+1:])
+	}
+	if dir != "" && dir != "asc" && dir != "desc" {
+		return defaultVendorOrder
+	}
+	switch {
+	case (key == "minprice" || key == "price") && dir == "asc":
+		key = "price_low"
+	case (key == "minprice" || key == "price") && dir == "desc":
+		key = "price_high"
+	case dir == "asc" && key != "name":
+		return defaultVendorOrder // ascending only makes sense for price and name
+	}
 	if alias, ok := vendorOrderAliases[key]; ok {
 		key = alias
 	}
@@ -107,6 +125,7 @@ func (r *PostgresVendorRepository) IsRegisteredVendor(ctx context.Context, owner
 // FindPublicVendors returns one page of active vendors. Recognised filters (all strings):
 // category, state, city, min_price, location (state or city), search, sortBy, page, limit.
 // Every matching vendor row carries total_count (the number of matches before paging).
+var validTiers = map[string]bool{"free": true, "basic": true, "premium": true, "featured": true}
 func (r *PostgresVendorRepository) FindPublicVendors(ctx context.Context, filters map[string]string) ([]models.Vendor, error) {
 	var vendors []models.Vendor
 
@@ -127,6 +146,28 @@ func (r *PostgresVendorRepository) FindPublicVendors(ctx context.Context, filter
 	if v := strings.TrimSpace(filters["min_price"]); v != "" {
 		if n, err := strconv.ParseInt(v, 10, 64); err == nil && n >= 0 {
 			add("min_price >= ?", n)
+		}
+	}
+
+		// tier: one or more subscription tiers, comma separated. An unknown value matches nothing:
+	// a placement filter must fail closed, never fall back to "everyone".
+	if v := strings.TrimSpace(filters["tier"]); v != "" {
+		var tiers []string
+		for _, t := range strings.Split(strings.ToLower(v), ",") {
+			if t = strings.TrimSpace(t); validTiers[t] {
+				tiers = append(tiers, t)
+			}
+		}
+		if len(tiers) > 0 {
+			add("subscription_tier = ANY(?)", pq.Array(tiers))
+		} else {
+			where = append(where, "FALSE")
+		}
+	}
+
+	if v := strings.TrimSpace(filters["minPvsScore"]); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n >= 0 && n <= 100 {
+			add("pvs_score >= ?", n)
 		}
 	}
 
