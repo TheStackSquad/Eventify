@@ -73,26 +73,12 @@ func (r *PostgresAuthRepository) GetUserByID(ctx context.Context, id uuid.UUID) 
 }
 
 func (r *PostgresAuthRepository) SavePasswordResetToken(
-	ctx context.Context,
-	email, token string,
-	expiry time.Time,
+    ctx context.Context,
+    email, token string,
+    expiry time.Time,
 ) error {
-	query := `
-		UPDATE users
-		SET reset_token = $1, reset_token_expiry = $2, updated_at = $3
-		WHERE email = $4
-	`
-	result, err := r.DB.ExecContext(ctx, query, token, expiry, time.Now(), email)
-	if err != nil {
-		return err
-	}
-
-	rows, err := result.RowsAffected()
-	if err == nil && rows == 0 {
-		return errors.New("user not found")
-	}
-
-	return err
+    // Stores only the hash of the token and queues the reset email in the same transaction (F409, F411).
+    return r.savePasswordResetToken(ctx, email, token, expiry)
 }
 
 func (r *PostgresAuthRepository) GetUserByResetToken(
@@ -105,10 +91,10 @@ func (r *PostgresAuthRepository) GetUserByResetToken(
 		WHERE reset_token = $1 AND reset_token_expiry > NOW()
 	`
 
-	err := r.DB.GetContext(ctx, &user, query, token)
+	err := r.DB.GetContext(ctx, &user, query, HashResetToken(token))
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return nil, errors.New("invalid or expired reset token")
+			return nil, ErrResetTokenInvalid
 		}
 		return nil, err
 	}
@@ -122,7 +108,7 @@ func (r *PostgresAuthRepository) UpdatePassword(
 ) error {
 	query := `
 		UPDATE users
-		SET password_hash = $1, updated_at = $2
+		SET password_hash = $1, password_changed_at = now(), updated_at = $2
 		WHERE id = $3
 	`
 	result, err := r.DB.ExecContext(ctx, query, hashedPassword, time.Now(), userID)

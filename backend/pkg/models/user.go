@@ -26,6 +26,7 @@ type User struct {
 	Role                Role           `json:"role" db:"role"`
 	ResetToken          sql.NullString `json:"-" db:"reset_token"`
 	ResetTokenExpiry    sql.NullTime   `json:"-" db:"reset_token_expiry"`
+    PasswordChangedAt   sql.NullTime   `json:"-" db:"password_changed_at"`
 	LastLogin           sql.NullTime   `json:"-" db:"last_login"`
 	AllowReminderEmails bool           `json:"allowReminderEmails" db:"allow_reminder_emails"`
 	CreatedAt           time.Time      `json:"created_at" db:"created_at"`

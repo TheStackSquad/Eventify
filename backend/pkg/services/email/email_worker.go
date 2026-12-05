@@ -245,6 +245,22 @@ func render(r outboxRow) (subject, body string, err error) {
 			return "", "", permanentError{fmt.Errorf("unreadable alert payload: %w", err)}
 		}
 		return r.Subject, renderAlertBody(ap), nil
+    case TplPasswordReset:
+        var rp ResetPayload
+        if err := json.Unmarshal([]byte(r.Payload), &rp); err != nil {
+            return "", "", permanentError{fmt.Errorf("unreadable reset payload: %w", err)}
+        }
+        resetBody, rerr := renderResetBody(rp)
+        if rerr != nil {
+            return "", "", rerr
+        }
+        return r.Subject, resetBody, nil
+    case TplPasswordChanged:
+        var cp ChangedPayload
+        if err := json.Unmarshal([]byte(r.Payload), &cp); err != nil {
+            return "", "", permanentError{fmt.Errorf("unreadable password-changed payload: %w", err)}
+        }
+        return r.Subject, renderChangedBody(cp), nil
 	default:
 		return "", "", permanentError{fmt.Errorf("unknown template %q", r.TemplateType)}
 	}
