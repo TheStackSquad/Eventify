@@ -70,15 +70,17 @@ var (
 	SkipLocalhostRateLimit bool
 )
 
-func init() {
-	// Skipping localhost is for local development only. Unset means "do not skip".
-	skip := os.Getenv("SKIP_LOCALHOST_RATE_LIMIT") == "true"
-
-	// Also skip in debug/test mode
-	if ginMode := os.Getenv("GIN_MODE"); ginMode == "debug" || ginMode == "test" {
-		skip = true
+// skipLocalhostFrom decides whether traffic from the local machine is exempt from rate limiting.
+// Unset means "do not skip": the exemption is for local development only.
+func skipLocalhostFrom(getenv func(string) string) bool {
+	if mode := getenv("GIN_MODE"); mode == "debug" || mode == "test" {
+		return true
 	}
-	SkipLocalhostRateLimit = skip
+	return getenv("SKIP_LOCALHOST_RATE_LIMIT") == "true"
+}
+
+func init() {
+	SkipLocalhostRateLimit = skipLocalhostFrom(os.Getenv)
 }
 
 // Global instances for different route types
