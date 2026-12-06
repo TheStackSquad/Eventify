@@ -1,7 +1,7 @@
-//frontend/src/__tests__/api/rateLimit.test.js requireUser.test.js
+//frontend/src/__tests__/api/ratelimit.test.js requireUser.test.js
 
 /** @jest-environment node */
-const { allow } = require("../../utils/server/ratelimit");
+const { allow } = require("../../utils/server/rateLimit");
 
 let n = 0;
 const key = () => `rate-test-${++n}`;

@@ -43,6 +43,7 @@
   },
   "overrides": {
     "zod": "^4.6.6",
+    "cross-spawn": "^7.1.2",
     "next": {
       "postcss": "8.5.33"
     }
@@ -51,6 +52,8 @@
     "@axe-core/playwright": "^4.14.1",
     "@eslint/eslintrc": "^3",
     "@playwright/test": "^1.65.1",
+    "@stryker-mutator/core": "^10.1.1",
+    "@stryker-mutator/jest-runner": "^10.1.1",
     "@tailwindcss/postcss": "^4",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",

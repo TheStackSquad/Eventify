@@ -67,7 +67,11 @@ func (r *PostgresAuthRepository) BlacklistToken(ctx context.Context, token strin
 }
 
 func (r *PostgresAuthRepository) IsTokenBlacklisted(ctx context.Context, token string) (bool, error) {
-	hash := sha256.Sum256([]byte(token))
+    // A token is also refused when it was issued before the user's last password change (F407).
+    if revoked, handled, err := r.isRevokedByPasswordChange(ctx, token); handled {
+        return revoked, err
+    }
+    hash := sha256.Sum256([]byte(token))
 	tokenHash := hex.EncodeToString(hash[:])
 
 	var exists bool

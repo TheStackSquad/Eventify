@@ -1,0 +1,25 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "command",
+  "commandRunner": {
+    "command": "npx jest --selectProjects jsdom --silent --bail=1 src/__tests__/common/currency.test.js src/__tests__/checkout/checkoutCalculations.test.js src/__tests__/tickets/currencyAndTicketUI.test.js"
+  },
+  "coverageAnalysis": "off",
+  "mutate": ["src/utils/currency.js"],
+  "tempDirName": "stryker-tmp",
+  "ignorePatterns": [
+    ".next",
+    ".stryker-tmp",
+    "stryker-tmp",
+    "reports",
+    "coverage",
+    "e2e",
+    "playwright-report",
+    "test-results"
+  ],
+  "reporters": ["clear-text", "progress", "html"],
+  "htmlReporter": { "fileName": "reports/mutation/currency.html" },
+  "thresholds": { "high": 90, "low": 75, "break": null },
+  "timeoutMS": 60000,
+  "concurrency": 2
+}

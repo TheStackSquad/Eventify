@@ -4,6 +4,7 @@ package vendor
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/jmoiron/sqlx"
@@ -61,22 +62,45 @@ func StartAnalyticsRefreshWorker(ctx context.Context, db *sqlx.DB, refreshInterv
 	log.Info().Msg("Vendor analytics refresh worker started successfully")
 }
 
+// populateEmptyViews fills every materialized view that has never held data with a plain refresh.
+// Postgres refuses REFRESH ... CONCURRENTLY on such a view, and refresh_vendor_analytics() refreshes
+// concurrently, so the first run on a new database would otherwise fail every time.
+// The names come from the catalog and are checked, never taken from user input.
+func populateEmptyViews(ctx context.Context, db *sqlx.DB) error {
+	var names []string
+	if err := db.SelectContext(ctx, &names,
+		`SELECT matviewname FROM pg_matviews WHERE schemaname = current_schema() AND NOT ispopulated`); err != nil {
+		return err
+	}
+	for _, name := range names {
+		if !viewNameFormat.MatchString(name) {
+			return fmt.Errorf("unexpected materialized view name %q", name)
+		}
+		if _, err := db.ExecContext(ctx, "REFRESH MATERIALIZED VIEW "+name); err != nil {
+			return fmt.Errorf("populating %s: %w", name, err)
+		}
+		log.Info().Str("view", name).Msg("Populated an empty materialized view")
+	}
+	return nil
+}
+
 // refreshVendorAnalyticsMaterializedView executes the refresh function
 func refreshVendorAnalyticsMaterializedView(ctx context.Context, db *sqlx.DB) error {
 	startTime := time.Now()
 
 	log.Debug().Msg("Starting vendor analytics materialized view refresh")
 
-	// Execute the PostgreSQL function that refreshes the materialized view
-	_, err := db.ExecContext(ctx, "SELECT refresh_vendor_analytics()")
-	if err != nil {
+	if err := populateEmptyViews(ctx, db); err != nil {
 		return err
 	}
 
-	duration := time.Since(startTime)
+	// Execute the PostgreSQL function that refreshes the materialized view
+	if _, err := db.ExecContext(ctx, "SELECT refresh_vendor_analytics()"); err != nil {
+		return err
+	}
 
 	log.Info().
-		Dur("duration_ms", duration).
+		Dur("duration_ms", time.Since(startTime)).
 		Msg("Vendor analytics materialized view refreshed")
 
 	return nil

@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import { requireUser } from "@/utils/server/requireUser";
 import { signProof } from "@/utils/server/verificationProof";
 import { lookupVnin, isSandbox, ProviderError } from "@/utils/server/dojah";
-import { allow } from "@/utils/server/ratelimit";
+import { allow } from "@/utils/server/rateLimit";
 
 export const runtime = "nodejs";
 
@@ -92,15 +92,18 @@ export async function POST(request) {
       env: isSandbox() ? "sandbox" : "live",
     });
 
-    return NextResponse.json({
-      success: true,
-      verified: true,
-      firstName: holder.firstName,
-      middleName: holder.middleName,
-      lastName: holder.lastName,
-      last4,
-      proof,
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        verified: true,
+        firstName: holder.firstName,
+        middleName: holder.middleName,
+        lastName: holder.lastName,
+        last4,
+        proof,
+      },
+      { status: 200 },
+    );
   } catch (error) {
     return handleError(error);
   }

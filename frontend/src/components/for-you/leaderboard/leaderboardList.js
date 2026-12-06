@@ -89,7 +89,7 @@ const LeaderboardList = ({ vendors }) => {
               <div className="text-center w-16">
                 <div className="flex items-center justify-center gap-1 text-sm font-bold text-indigo-600">
                   <Star className="w-3.5 h-3.5 fill-indigo-600" />
-                  {rating || "5.0"}
+                  {rating || "New"}
                 </div>
                 <div className="text-[10px] uppercase tracking-wider text-gray-400 font-bold">
                   Rating

@@ -326,6 +326,49 @@ export const replaceUrlParams = (url, params) => {
   return replacedUrl;
 };
 
+export const CHECKOUT_CUSTOMER_DRAFT_KEY = "checkout_customer_draft";
+export const CHECKOUT_DRAFT_DISMISSED_KEY = "checkout_draft_dismissed";
+
+export const NIGERIAN_STATES = [
+  "Abia",
+  "Adamawa",
+  "Akwa Ibom",
+  "Anambra",
+  "Bauchi",
+  "Bayelsa",
+  "Benue",
+  "Borno",
+  "Cross River",
+  "Delta",
+  "Ebonyi",
+  "Edo",
+  "Ekiti",
+  "Enugu",
+  "FCT Abuja",
+  "Gombe",
+  "Imo",
+  "Jigawa",
+  "Kaduna",
+  "Kano",
+  "Katsina",
+  "Kebbi",
+  "Kogi",
+  "Kwara",
+  "Lagos",
+  "Nasarawa",
+  "Niger",
+  "Ogun",
+  "Ondo",
+  "Osun",
+  "Oyo",
+  "Plateau",
+  "Rivers",
+  "Sokoto",
+  "Taraba",
+  "Yobe",
+  "Zamfara",
+];
+
 // ========== DEFAULT EXPORT ==========
 const globalConstants = {
   API_ENDPOINTS,
@@ -339,6 +382,9 @@ const globalConstants = {
   SUBSCRIPTION_TIERS,
   COMPARISON_FEATURES,
   replaceUrlParams,
+  CHECKOUT_CUSTOMER_DRAFT_KEY,
+  CHECKOUT_DRAFT_DISMISSED_KEY,
+  NIGERIAN_STATES,
 };
 
 export default globalConstants;

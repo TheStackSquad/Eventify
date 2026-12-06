@@ -41,7 +41,17 @@ async function post(path, body, idempotencyKey) {
   }
 
   const data = await res.json().catch(() => null);
-  if (res.ok) return data;
+    if (res.ok) {
+      // A 200 we cannot read must never be mistaken for "number not found".
+      if (!data || typeof data !== "object") {
+        throw new ProviderError(
+          "PROVIDER_UNREACHABLE",
+          "FastCAC returned an unreadable answer.",
+          502,
+        );
+      }
+      return data;
+    }
 
   const code = data?.error?.code || "unknown";
   if (res.status === 400) {

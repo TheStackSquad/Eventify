@@ -358,6 +358,15 @@ func (s *authWriteService) ForgotPassword(ctx context.Context, email string) (st
 }
 
 func (s *authWriteService) ResetPassword(ctx context.Context, token, newPassword string) error {
+    // The production repository checks the token, sets the password, ends every session and queues the notice in one statement (F421).
+    if rc, ok := s.authRepo.(resetConsumer); ok {
+        hashed, err := bcrypt.GenerateFromPassword([]byte(newPassword), bcrypt.DefaultCost)
+        if err != nil {
+            return err
+        }
+        _, err = rc.ConsumeResetToken(ctx, token, string(hashed))
+        return err
+    }
 	user, err := s.authRepo.GetUserByResetToken(ctx, token)
 	if err != nil {
 		return err

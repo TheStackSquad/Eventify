@@ -331,7 +331,7 @@ func (r *postgresEventRepository) SyncTicketTiers(
 	// Get existing tiers
 	var existingTiers []models.TicketTier
 	err := tx.SelectContext(ctx, &existingTiers,
-		"SELECT id, sold FROM ticket_tiers WHERE event_id = $1", eventID)
+		"SELECT id, sold FROM ticket_tiers WHERE event_id = $1 FOR UPDATE", eventID)
 	if err != nil {
 		return fmt.Errorf("failed to fetch existing tiers for sync: %w", err)
 	}
@@ -367,26 +367,30 @@ func (r *postgresEventRepository) SyncTicketTiers(
 	for i := range incomingTiers {
 		tier := &incomingTiers[i]
 		tier.EventID = eventID
-		tier.Available = tier.Capacity - tier.Sold // Maintain consistency
+		// E1: sold and available belong to the database (orders change them); they are never taken from the client.
 
 		if _, exists := existingMap[tier.ID]; exists && tier.ID != uuid.Nil {
 			// Update existing tier
 			query := `
 				UPDATE ticket_tiers SET
 					name = $1, description = $2, price_kobo = $3,
-					capacity = $4, sold = $5, available = $6, updated_at = NOW()
-				WHERE id = $7 AND event_id = $8
+					capacity = $4, available = $4 - sold, updated_at = NOW()
+				WHERE id = $5 AND event_id = $6 AND sold <= $4
 			`
-			_, err := tx.ExecContext(ctx, query,
+			res, err := tx.ExecContext(ctx, query,
 				tier.Name, tier.Description, tier.PriceKobo,
-				tier.Capacity, tier.Sold, tier.Available,
+				tier.Capacity,
 				tier.ID, eventID,
 			)
 			if err != nil {
 				return fmt.Errorf("failed to update tier %s: %w", tier.Name, err)
 			}
+			if n, _ := res.RowsAffected(); n == 0 {
+				return fmt.Errorf("tier %s: capacity %d is below the tickets already sold or reserved", tier.Name, tier.Capacity)
+			}
 		} else {
 			// Insert new tier
+			tier.Sold = 0 // E1: a new tier starts with nothing sold, whatever the client sent
 			if err := r.CreateTicketTier(ctx, tx, tier); err != nil {
 				return err
 			}

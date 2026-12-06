@@ -147,6 +147,9 @@ func (h *EventHandler) UpdateEvent(c *gin.Context) {
 	if updates.Tickets != nil {
 		for i := range updates.Tickets {
 			updates.Tickets[i].PriceKobo = int64(updates.Tickets[i].Price * 100)
+			// E1: the counters are owned by the database; ignore anything the client sent
+			updates.Tickets[i].Sold = 0
+			updates.Tickets[i].Available = 0
 			
 			log.Debug().
 				Int("tier_index", i).

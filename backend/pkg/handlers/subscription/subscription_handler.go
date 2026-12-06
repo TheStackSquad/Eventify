@@ -40,7 +40,7 @@ func (h *SubscriptionHandler) InitiateSubscription(c *gin.Context) {
 	vendorID, err := middleware.ExtractVendorID(c, h.VendorRepo)
 	if err != nil {
 		log.Error().Err(err).Str("endpoint", "InitiateSubscription").Msg("Failed to extract vendor ID")
-		c.JSON(http.StatusUnauthorized, gin.H{"status": "error", "message": "Unauthorized"})
+		respondVendorIdentityError(c, err)
 		return
 	}
 
@@ -88,7 +88,7 @@ func (h *SubscriptionHandler) VerifySubscription(c *gin.Context) {
 
 	vendorID, err := middleware.ExtractVendorID(c, h.VendorRepo)
 	if err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
+		respondVendorIdentityError(c, err)
 		return
 	}
 
@@ -132,7 +132,7 @@ func (h *SubscriptionHandler) GetMySubscription(c *gin.Context) {
 	vendorID, err := middleware.ExtractVendorID(c, h.VendorRepo)
 	if err != nil {
 		log.Error().Err(err).Str("endpoint", "GetMySubscription").Msg("Failed to extract vendor ID")
-		c.JSON(http.StatusUnauthorized, gin.H{"status": "error", "message": err.Error()})
+		respondVendorIdentityError(c, err)
 		return
 	}
 

@@ -17,6 +17,8 @@ dist/
 next-env.d.ts
 *.tsbuildinfo
 
+stryker-tmp/
+
 # === Environment & Secrets ===
 .env*
 !.env.example
@@ -62,3 +64,11 @@ main.exe
 /e2e/.auth/
 /test-results/
 /playwright-report/
+
+# Stryker
+/.stryker-tmp/
+/reports/
+
+# Stryker
+/.stryker-tmp/
+/reports/
