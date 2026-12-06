@@ -21,7 +21,7 @@ import (
 //     never switch rate limiting off.
 func RateLimit(limiter *utils.IPRateLimiter) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		if utils.SkipLocalhostRateLimit && isLocalhost(peerHost(c)) {
+		if (utils.SkipLocalhostRateLimit && isLocalhost(peerHost(c))) || utils.IsExemptPeer(peerHost(c)) {
 			c.Next()
 			return
 		}
