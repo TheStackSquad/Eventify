@@ -15,7 +15,7 @@ const maxPasswordBytes = 72
 type signupInput struct {
     Name     string `json:"name"     binding:"required"`
     Email    string `json:"email"    binding:"required,email"`
-    Password string `json:"password" binding:"required,min=6"`
+    Password string `json:"password" binding:"required"`
 }
 
 // bearerToken returns the token of an "Authorization: Bearer <token>" header, or "" (the rule AuthMiddleware uses).
