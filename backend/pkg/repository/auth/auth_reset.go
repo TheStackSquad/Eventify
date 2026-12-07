@@ -92,6 +92,8 @@ WITH u AS (
 ), r AS (
   UPDATE refresh_tokens SET revoked = true
   WHERE revoked = false AND user_id IN (SELECT id FROM u)
+), l AS (
+  DELETE FROM login_attempts WHERE lower(email) IN (SELECT lower(email) FROM u)
 ), e AS (
   INSERT INTO email_outbox (recipient_email, subject, template_type, payload, dedupe_key)
   SELECT email, 'Your Eventify password was changed', 'PASSWORD_CHANGED',
