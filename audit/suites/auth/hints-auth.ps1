@@ -49,6 +49,12 @@ $AuthHints = @{
     'AUTH-R13' = 'A successful reset queues a PASSWORD_CHANGED email so the owner notices a takeover.'
     'AUTH-R14' = 'The raw token must not stay in the outbox after the email is sent: a database trigger removes it when sent_at is set.'
     'AUTH-R15' = 'The token must not travel in a URL: GET /auth/verify-reset-token is removed, the verify route takes a POST body.'
+    'AUTH-A8' = 'F424: sign-up accepts passwords of 6 and 7 characters (binding min=6). The rule is at least 8 characters, checked with the shared password policy; answer 400 with code PASSWORD_TOO_SHORT.'
+    'AUTH-A9' = 'F424: very common passwords (the policy blocklist, matched whole and case-insensitively) must be refused with 400 PASSWORD_TOO_COMMON.'
+    'AUTH-A10' = 'A guard: a good password with symbols (including . and $) must still be accepted, so the policy is not too strict. There is no composition rule.'
+    'AUTH-A11' = 'A guard: exactly 72 bytes is the most bcrypt can use and must still be accepted.'
+    'AUTH-R16' = 'F424: the reset route needs the same password policy as sign-up, checked BEFORE the token is used, so a refused password does not use up the token.'
+    'AUTH-R17' = 'F425: login_attempts rows survive a password reset, so a locked account stays locked after a successful reset. Delete the account login_attempts rows in the same statement that consumes the token.'
     'AUTH-C1' = 'Session cookies must be HttpOnly with SameSite; the CSRF cookie must stay readable by the page.'
     'AUTH-C2' = 'F414: Secure depends on COOKIE_SECURE (default off). Production must set it, and logout must clear cookies with the same flags.'
     'AUTH-C3' = 'Authenticated state-changing routes must demand the X-CSRF-Token header.'
@@ -86,6 +92,8 @@ function Get-AuthClaims {
         @{ Text = 'Resetting a password ends every old session, cannot be raced, and tells the owner by email.'; Needs = @('AUTH-R6', 'AUTH-R7', 'AUTH-R13') }
         @{ Text = 'The reset form cannot be used to find out which emails have accounts or to flood a mailbox.'; Needs = @('AUTH-R2', 'AUTH-R11') }
         @{ Text = 'An over-long password is refused cleanly before a reset token is used.'; Needs = @('AUTH-R12') }
+        @{ Text = 'Passwords need 8 characters to 72 bytes and may not be a very common one, at sign-up and at reset, and a refused password never uses up a reset token.'; Needs = @('AUTH-A8', 'AUTH-A9', 'AUTH-A10', 'AUTH-A11', 'AUTH-R16') }
+        @{ Text = 'A successful password reset lifts the account lock.'; Needs = @('AUTH-R17') }
         @{ Text = 'Only the named website origin receives CORS permission.'; Needs = @('AUTH-E2', 'AUTH-E3') }
     )
 }
