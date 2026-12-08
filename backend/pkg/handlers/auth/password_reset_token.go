@@ -2,15 +2,22 @@
 package auth
 
 import (
-	"net/http"
+	"errors"
+    "net/http"
 
 	"github.com/eventify/backend/pkg/models"
+    repoauth "github.com/eventify/backend/pkg/repository/auth"
+    "github.com/rs/zerolog/log"
 	"github.com/gin-gonic/gin"
 )
 
 // VerifyResetToken checks if the token in the URL is still valid
 func (h *AuthHandler) VerifyResetToken(c *gin.Context) {
-	token := c.Query("token")
+	var in struct {
+        Token string `json:"token"`
+    }
+    _ = c.ShouldBindJSON(&in) // the token travels in the body, never in a URL (F410)
+    token := in.Token
 	if token == "" {
 		c.JSON(http.StatusBadRequest, models.PasswordResetResponse{
 			Message: "Reset token is required.",
@@ -42,11 +49,22 @@ func (h *AuthHandler) ResetPassword(c *gin.Context) {
 		return
 	}
 
-	err := h.AuthService.ResetPassword(c.Request.Context(), req.Token, req.NewPassword)
+	if code, msg, ok := checkPassword(req.NewPassword); !ok {
+        // checked before the token is used, so a refused password does not use up the link (F424)
+        c.JSON(http.StatusBadRequest, gin.H{"code": code, "message": msg})
+        return
+    }
+
+    err := h.AuthService.ResetPassword(c.Request.Context(), req.Token, req.NewPassword)
 	if err != nil {
-		c.JSON(http.StatusUnauthorized, gin.H{"message": "Failed to reset password. Link may be expired."})
-		return
-	}
+        if errors.Is(err, repoauth.ErrResetTokenInvalid) {
+            c.JSON(http.StatusUnauthorized, gin.H{"message": "Failed to reset password. Link may be expired."})
+            return
+        }
+        log.Error().Err(err).Msg("Auth: password reset failed")
+        c.JSON(http.StatusServiceUnavailable, gin.H{"message": "Could not reset the password right now. Please try again."})
+        return
+    }
 
 	c.JSON(http.StatusOK, models.PasswordResetResponse{
 		Message: "Password reset successful! Please log in with your new password.",

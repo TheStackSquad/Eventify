@@ -26,11 +26,11 @@ describe("draft persistence races", () => {
     expect(window.localStorage.getItem(KEY)).toBeNull();
   });
 
-  it.skip("saves once typing stops, and not before the delay", () => {
+  it("saves once typing stops, and not before the delay", () => {
     const { rerender } = setup({ name: "" });
     rerender({ d: { name: "Ada" } });
     act(() => {
-      jest.advanceTimersByTime(499);
+      jest.advanceTimersByTime(999);
     });
     expect(window.localStorage.getItem(KEY)).toBeNull();
     act(() => {

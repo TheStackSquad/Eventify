@@ -74,6 +74,7 @@ func ConfigureRouter(
 
 	// Global middleware (applied to all routes)
 	router.Use(gin.Recovery())
+    router.Use(middleware.DropAuthQuery()) // WIRING:auth: the query string of /auth/ requests never reaches a logger (F410)
 	router.Use(requestLogger())
 	router.Use(ginzerolog.SetLogger())
 	router.Use(corsConfig())
@@ -129,7 +130,7 @@ router.GET("/api/csrf-token",
 		auth.POST("/login", authHandler.Login)
 		auth.POST("/refresh", authHandler.RefreshToken)
 		auth.POST("/forgot-password", authHandler.ForgotPassword)
-		auth.GET("/verify-reset-token", authHandler.VerifyResetToken)
+		auth.POST("/verify-reset-token", authHandler.VerifyResetToken) // the token travels in the body, never in a URL (F410)
 		auth.POST("/reset-password", authHandler.ResetPassword)
 
 		// Protected auth endpoints (require CSRF)

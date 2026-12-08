@@ -34,6 +34,27 @@ $AuthHints = @{
     'AUTH-T15' = 'F422: refresh_tokens.parent_id is ON DELETE CASCADE and the clean-up job in main.go deletes expired tokens. A rotated token always expires after its parent, so removing an expired parent deleted the live token below it and ended the session early. The foreign key must be ON DELETE SET NULL.'
     'AUTH-P6' = 'F423: ExtractVendorID (middleware/context_helpers.go) dereferences a vendor id that is nil for a user without a vendor profile, so the request panics and gin answers 500. Vendor-only routes must answer 403 for such a user: return an error from ExtractVendorID and let the handlers (or a middleware) turn it into 403.'
     'AUTH-P7' = 'F423: /subscription/me for a customer with no vendor profile reached the same nil dereference and answered 500. It must answer 403 VENDOR_PROFILE_REQUIRED, like the other vendor-only subscription routes. If the frontend needs a softer answer (200 with the free tier), change the handler and this check together.'
+    'AUTH-R1' = 'F411: ForgotPassword creates a token and throws it away, so nothing emails it and nobody can reset a password. It must queue one PASSWORD_RESET email in the outbox, in the same transaction as the hashed token.'
+    'AUTH-R2' = 'A request for an unknown email must look identical to one for a known email and send nothing, so the form cannot be used to find out which emails have accounts.'
+    'AUTH-R3' = 'F409: users.reset_token holds the token itself, so anyone who can read that column can take over the account. Store only a SHA-256 hash of the token and hash the presented token before comparing.'
+    'AUTH-R4' = 'The reset flow: POST /auth/verify-reset-token with the token in the body, then POST /auth/reset-password; afterwards the new password logs in and the old one does not.'
+    'AUTH-R5' = 'A reset token must work once.'
+    'AUTH-R6' = 'F421: two simultaneous resets with one token can both succeed, because the token is read first and cleared after the password update. Consume the token and change the password in one UPDATE ... WHERE reset_token = hash AND reset_token_expiry > now() RETURNING. A pass here means no double success was seen in 3 rounds.'
+    'AUTH-R7' = 'F407: after a reset, access tokens issued before it keep working for up to 24 hours. Record users.password_changed_at and refuse access tokens issued before it; refresh tokens are already revoked.'
+    'AUTH-R8' = 'F410: the request logger writes the full query string, so a token in a URL lands in the log. Reset tokens travel only in request bodies, and the query string of the reset routes is dropped before the loggers run.'
+    'AUTH-R9' = 'An expired token (users.reset_token_expiry in the past) must be refused.'
+    'AUTH-R10' = 'A new reset request replaces the previous token: only the latest one works.'
+    'AUTH-R11' = 'At most 3 reset emails per address per hour, so the form cannot be used to flood a mailbox.'
+    'AUTH-R12' = 'A password over 72 bytes must be refused with 400 before the token is used, and a refused request must not use up the token.'
+    'AUTH-R13' = 'A successful reset queues a PASSWORD_CHANGED email so the owner notices a takeover.'
+    'AUTH-R14' = 'The raw token must not stay in the outbox after the email is sent: a database trigger removes it when sent_at is set.'
+    'AUTH-R15' = 'The token must not travel in a URL: GET /auth/verify-reset-token is removed, the verify route takes a POST body.'
+    'AUTH-A8' = 'F424: sign-up accepts passwords of 6 and 7 characters (binding min=6). The rule is at least 8 characters, checked with the shared password policy; answer 400 with code PASSWORD_TOO_SHORT.'
+    'AUTH-A9' = 'F424: very common passwords (the policy blocklist, matched whole and case-insensitively) must be refused with 400 PASSWORD_TOO_COMMON.'
+    'AUTH-A10' = 'A guard: a good password with symbols (including . and $) must still be accepted, so the policy is not too strict. There is no composition rule.'
+    'AUTH-A11' = 'A guard: exactly 72 bytes is the most bcrypt can use and must still be accepted.'
+    'AUTH-R16' = 'F424: the reset route needs the same password policy as sign-up, checked BEFORE the token is used, so a refused password does not use up the token.'
+    'AUTH-R17' = 'F425: login_attempts rows survive a password reset, so a locked account stays locked after a successful reset. Delete the account login_attempts rows in the same statement that consumes the token.'
     'AUTH-C1' = 'Session cookies must be HttpOnly with SameSite; the CSRF cookie must stay readable by the page.'
     'AUTH-C2' = 'F414: Secure depends on COOKIE_SECURE (default off). Production must set it, and logout must clear cookies with the same flags.'
     'AUTH-C3' = 'Authenticated state-changing routes must demand the X-CSRF-Token header.'
@@ -67,6 +88,12 @@ function Get-AuthClaims {
         @{ Text = 'Admin routes need a session and the admin role, and a deleted account is refused cleanly.'; Needs = @('AUTH-P1', 'AUTH-P2', 'AUTH-P3', 'AUTH-P4', 'AUTH-P5') }
         @{ Text = 'The clean-up of old refresh tokens never ends a session that is still live.'; Needs = @('AUTH-T15') }
         @{ Text = 'A signed-in user without a vendor profile is refused vendor-only actions with 403, not a server error.'; Needs = @('AUTH-P6', 'AUTH-P7') }
+        @{ Text = 'A password is reset by an emailed link: one email, a token stored only as a hash, valid once and for a short time, never in a log or a URL.'; Needs = @('AUTH-R1', 'AUTH-R3', 'AUTH-R4', 'AUTH-R5', 'AUTH-R8', 'AUTH-R9', 'AUTH-R10', 'AUTH-R14', 'AUTH-R15') }
+        @{ Text = 'Resetting a password ends every old session, cannot be raced, and tells the owner by email.'; Needs = @('AUTH-R6', 'AUTH-R7', 'AUTH-R13') }
+        @{ Text = 'The reset form cannot be used to find out which emails have accounts or to flood a mailbox.'; Needs = @('AUTH-R2', 'AUTH-R11') }
+        @{ Text = 'An over-long password is refused cleanly before a reset token is used.'; Needs = @('AUTH-R12') }
+        @{ Text = 'Passwords need 8 characters to 72 bytes and may not be a very common one, at sign-up and at reset, and a refused password never uses up a reset token.'; Needs = @('AUTH-A8', 'AUTH-A9', 'AUTH-A10', 'AUTH-A11', 'AUTH-R16') }
+        @{ Text = 'A successful password reset lifts the account lock.'; Needs = @('AUTH-R17') }
         @{ Text = 'Only the named website origin receives CORS permission.'; Needs = @('AUTH-E2', 'AUTH-E3') }
     )
 }
