@@ -21,6 +21,8 @@ import { useFormPersistence } from "@/utils/hooks/useFormPersistence";
 
 // ── Mocks ────────────────────────────────────────────────────────────────────
 
+const mockReadDraft = jest.fn(() => null);
+
 jest.mock("framer-motion", () => ({
   motion: {
     p: ({ children, ...p }) => <p {...p}>{children}</p>,
@@ -32,6 +34,7 @@ jest.mock("framer-motion", () => ({
 
 jest.mock("@/utils/hooks/useFormPersistence", () => ({
   useFormPersistence: jest.fn(),
+  readDraft: (...args) => mockReadDraft(...args),
 }));
 
 // useDebounce is transitively used by useFormPersistence; mocking the hook
@@ -44,6 +47,8 @@ beforeEach(() => {
     saveStatus: "idle",
     clearData: mockClearData,
   });
+  mockReadDraft.mockReset();
+  mockReadDraft.mockReturnValue(null);
   sessionStorage.clear();
   jest.clearAllMocks();
 });
@@ -198,7 +203,7 @@ describe("draft recovery banner", () => {
   });
 
   it("shows recovery banner when sessionStorage has meaningful draft data", async () => {
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(validDraft));
+    mockReadDraft.mockReturnValue(validDraft);
     renderForm();
     await waitFor(() => {
       expect(screen.getByText(/Resume Your Checkout/i)).toBeInTheDocument();
@@ -208,20 +213,20 @@ describe("draft recovery banner", () => {
   it("does NOT show banner when draft only contains default country value", () => {
     // hasData check: Object.values(parsed).some(val => val && val !== "Nigeria")
     // A draft with only { country: "Nigeria" } should NOT trigger the banner
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ country: "Nigeria" }));
+    mockReadDraft.mockReturnValue({ country: "Nigeria" });
     renderForm();
     expect(screen.queryByText(/Resume Your Checkout/i)).not.toBeInTheDocument();
   });
 
   it("does NOT show banner if user previously dismissed it (DISMISSED_KEY set)", () => {
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(validDraft));
+    mockReadDraft.mockReturnValue(validDraft);
     sessionStorage.setItem(DISMISSED_KEY, "true");
     renderForm();
     expect(screen.queryByText(/Resume Your Checkout/i)).not.toBeInTheDocument();
   });
 
   it("restores draft into form fields on 'Restore My Info' click", async () => {
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(validDraft));
+    mockReadDraft.mockReturnValue(validDraft);
     renderForm();
     await waitFor(() => screen.getByText(/Restore My Info/i));
     fireEvent.click(screen.getByText(/Restore My Info/i));
@@ -231,7 +236,7 @@ describe("draft recovery banner", () => {
   });
 
   it("dismisses banner and calls clearData on 'Start Fresh' click", async () => {
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(validDraft));
+    mockReadDraft.mockReturnValue(validDraft);
     renderForm();
     await waitFor(() => screen.getByText(/Start Fresh/i));
     fireEvent.click(screen.getByText(/Start Fresh/i));

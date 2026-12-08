@@ -16,6 +16,14 @@ func TestBuildVendorOrder(t *testing.T) {
 		"created_at; DROP TABLE vendors":  defaultVendorOrder, // raw SQL is never accepted
 		"pvs_score DESC":                  defaultVendorOrder,
 		"name) --":                        defaultVendorOrder,
+				"pvsScore:desc":     vendorOrders["trust"],
+		"rating:desc":       vendorOrders["rating"],
+		"createdAt:desc":    vendorOrders["newest"],
+		"minPrice:asc":      vendorOrders["price_low"],
+		"minPrice:desc":     vendorOrders["price_high"],
+		"name:asc":          vendorOrders["name"],
+		"rating:asc":        defaultVendorOrder,
+		"pvsScore:sideways": defaultVendorOrder,
 	}
 	for input, want := range cases {
 		if got := buildVendorOrder(input); got != want {

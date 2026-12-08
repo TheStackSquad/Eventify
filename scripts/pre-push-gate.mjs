@@ -62,16 +62,31 @@ const tail = (text, n = 20) =>
     .filter((l) => l.trim())
     .slice(-n)
     .join("\n");
-const failureLines = (text) =>
-  [
-    ...new Set(
-      text
-        .split("\n")
-        .filter((l) => /^(FAIL |\s+● |Tests:|Test Suites:)/.test(l)),
-    ),
-  ]
-    .slice(0, 40)
-    .join("\n");
+    
+const failureLines = (text) => {
+  const lines = text.split("\n");
+  const out = [];
+  for (let i = 0; i < lines.length; i += 1) {
+    if (/^(FAIL |Tests:|Test Suites:)/.test(lines[i])) {
+      out.push(lines[i]);
+    } else if (/^\s+● /.test(lines[i]) && !/Console/.test(lines[i])) {
+      out.push(lines[i]);
+      // the assertion or error text follows the title
+      for (
+        let j = i + 1, n = 0;
+        j < lines.length && n < 8 && !/^\s+● /.test(lines[j]);
+        j += 1
+      ) {
+        if (lines[j].trim()) {
+          out.push(lines[j]);
+          n += 1;
+        }
+      }
+    }
+  }
+  return [...new Set(out)].slice(0, 60).join("\n");
+};
+
 const summaryLine = (text) =>
   text.split("\n").find((l) => l.startsWith("Tests:")) || "";
 

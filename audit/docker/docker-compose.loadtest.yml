@@ -56,6 +56,7 @@ services:
     environment:
       POSTGRES_URI: postgres://loadtest:loadtest@db:5432/eventify_loadtest?sslmode=disable
       GIN_MODE: release
+      RATE_LIMIT_EXEMPT_CIDRS: "172.16.0.0/12"
       PORT: "8081"
       FRONTEND_BASE_URL: http://localhost:3000
       PAYSTACK_SECRET_KEY: sk_test_local_loadtest_only

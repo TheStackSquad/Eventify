@@ -69,6 +69,7 @@ func ConfigureRouter(
 	}
 
 	router := gin.New()
+	middleware.ConfigureClientIP(router)
 	router.RedirectTrailingSlash = false
 
 	// Global middleware (applied to all routes)

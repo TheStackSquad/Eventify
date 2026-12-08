@@ -1,10 +1,10 @@
-// backend/pkg/middleware/rate_limit.go
+// backend/pkg/middleware/rate_limit_middleware.go
 
 package middleware
 
 import (
-	"strings"
 	"net"
+	"strings"
 
 	"github.com/eventify/backend/pkg/utils"
 
@@ -12,30 +12,29 @@ import (
 	"github.com/rs/zerolog/log"
 )
 
-// RateLimit creates a rate limiting middleware using the provided IPRateLimiter
+// RateLimit creates a rate limiting middleware using the provided IPRateLimiter.
+//
+// Two questions are answered from two different places on purpose:
+//   - Who is this client? c.ClientIP(). The engine decides which header, if any, to believe
+//     (see ConfigureClientIP), and the result never contains a port.
+//   - Is this a local developer? The TCP peer address only. A header a caller can send must
+//     never switch rate limiting off.
 func RateLimit(limiter *utils.IPRateLimiter) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		// Get client identifier (IP address)
-		identifier := getClientIP(c)
-		
-		// Skip rate limiting for localhost if configured
-		if utils.SkipLocalhostRateLimit && isLocalhost(identifier) {
-			// Optional: Debug log (can be removed in production)
-			// log.Debug().Str("ip", identifier).Msg("Skipping rate limit for localhost")
+		if (utils.SkipLocalhostRateLimit && isLocalhost(peerHost(c))) || utils.IsExemptPeer(peerHost(c)) {
 			c.Next()
 			return
 		}
 
-		// Get or create limiter for this client
+		identifier := c.ClientIP()
 		clientLimiter := limiter.GetVisitor(identifier)
 
-		// Check if request is allowed
 		if !clientLimiter.Allow() {
 			log.Warn().
 				Str("ip", identifier).
 				Str("path", c.Request.URL.Path).
 				Msg("Rate limit exceeded")
-			
+
 			c.JSON(429, gin.H{
 				"error":   "too_many_requests",
 				"message": "Rate limit exceeded. Please try again later.",
@@ -46,6 +45,15 @@ func RateLimit(limiter *utils.IPRateLimiter) gin.HandlerFunc {
 
 		c.Next()
 	}
+}
+
+// peerHost is the host part of the TCP peer address (the proxy, when there is one).
+func peerHost(c *gin.Context) string {
+	host, _, err := net.SplitHostPort(c.Request.RemoteAddr)
+	if err != nil {
+		return c.Request.RemoteAddr
+	}
+	return host
 }
 
 // isLocalhost checks if the given address is localhost
@@ -65,26 +73,4 @@ func isLocalhost(addr string) bool {
 		addr == "localhost" ||
 		strings.HasPrefix(addr, "127.") ||
 		addr == "" // Empty means local connection
-}
-
-// getClientIP extracts the real client IP from the request
-func getClientIP(c *gin.Context) string {
-	// Try to get real IP from headers (for proxied requests)
-	ip := c.GetHeader("X-Real-IP")
-	if ip == "" {
-		ip = c.GetHeader("X-Forwarded-For")
-		if ip != "" {
-			// X-Forwarded-For can contain multiple IPs, take the first one
-			if idx := strings.Index(ip, ","); idx != -1 {
-				ip = strings.TrimSpace(ip[:idx])
-			}
-		}
-	}
-	
-	// Fallback to RemoteAddr
-	if ip == "" {
-		ip = c.Request.RemoteAddr
-	}
-
-	return ip
 }
