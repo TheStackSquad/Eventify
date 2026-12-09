@@ -42,8 +42,9 @@ var codeMessages = map[string][]string{
         "you do not own this profile",
     },
     "RATE_LIMITED": {
-        "too_many_requests",
-    },
+		"too_many_requests",
+		"rate limit exceeded. please try again later.",
+	},
 
     // login, sign-up, passwords
     "ACCOUNT_LOCKED": {
