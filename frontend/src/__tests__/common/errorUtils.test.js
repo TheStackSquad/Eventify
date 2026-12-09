@@ -2,6 +2,9 @@
  * ERROR UTILITIES TESTS
  * Tests for: src/utils/errors/errorUtils.js
  *
+ * Wording comes from the catalogue (src/utils/messages), so these tests compare with it instead of copying the text:
+ * rewording a line never breaks them.
+ *
  * Run: npx jest errorUtils.test.js
  */
 
@@ -12,105 +15,118 @@ import {
   isRateLimitError,
   getRetryMessage,
 } from "@/utils/errors/errorUtils";
+import { MESSAGES } from "@/utils/messages";
+
+const withCode = (code, message = "plain english", status = 400) => ({
+  response: { status, data: { code, message } },
+  message: "Request failed",
+});
 
 // ==============================================================
 // getUserFriendlyError()
 // ==============================================================
 
 describe("getUserFriendlyError()", () => {
-  it("returns default message for null input", () => {
-    expect(getUserFriendlyError(null)).toBe(
-      "Something went wrong. Please try again.",
-    );
+  it("returns the default message for null input", () => {
+    expect(getUserFriendlyError(null)).toBe(MESSAGES.UNKNOWN.message);
   });
 
-  it("returns custom default message when provided", () => {
-    expect(getUserFriendlyError(null, "Custom fallback")).toBe(
-      "Custom fallback",
-    );
+  it("returns a custom default message when provided", () => {
+    expect(getUserFriendlyError(null, "Custom fallback")).toBe("Custom fallback");
   });
 
   it("handles plain string errors", () => {
-    expect(getUserFriendlyError("Network Error")).toBe(
-      "Unable to connect. Please check your internet connection.",
-    );
+    expect(getUserFriendlyError("Network Error")).toBe(MESSAGES.NETWORK_ERROR.message);
   });
 
   it("handles axios error with response.data.message", () => {
     const axiosError = {
       response: { data: { message: "Invalid credentials" }, status: 401 },
     };
-    expect(getUserFriendlyError(axiosError)).toBe(
-      "The email or password you entered is incorrect.",
-    );
+    expect(getUserFriendlyError(axiosError)).toBe(MESSAGES.INVALID_CREDENTIALS.message);
   });
 
   it("handles axios error with response.data.error", () => {
     const axiosError = {
       response: { data: { error: "User not found" }, status: 404 },
     };
-    expect(getUserFriendlyError(axiosError)).toBe(
-      "No account exists with this email address.",
-    );
+    expect(getUserFriendlyError(axiosError)).toBe("We couldn't find that account.");
   });
 
   it("handles axios error with just error.message", () => {
-    const error = { message: "Network Error" };
-    expect(getUserFriendlyError(error)).toBe(
-      "Unable to connect. Please check your internet connection.",
-    );
+    expect(getUserFriendlyError({ message: "Network Error" })).toBe(MESSAGES.NETWORK_ERROR.message);
   });
 
-  it("falls back to status code mapping", () => {
+  it("falls back to the status code mapping", () => {
     const error = {
       response: { status: 500, data: {} },
       message: "Request failed with status code 500",
     };
-    // The message won't match "500" exactly — it will try partial match
-    // This tests the partial match path
     const result = getUserFriendlyError(error);
     expect(typeof result).toBe("string");
     expect(result.length).toBeGreaterThan(0);
   });
 
-  it("returns default when no mapping found", () => {
+  it("returns the default when no mapping is found", () => {
     const error = { message: "some completely unknown error xyz987" };
-    expect(getUserFriendlyError(error)).toBe(
-      "Something went wrong. Please try again.",
-    );
+    expect(getUserFriendlyError(error)).toBe(MESSAGES.UNKNOWN.message);
   });
 
   it("handles case-insensitive partial match", () => {
     const error = { message: "INVALID CREDENTIALS for this user" };
-    expect(getUserFriendlyError(error)).toBe(
-      "The email or password you entered is incorrect.",
-    );
+    expect(getUserFriendlyError(error)).toBe(MESSAGES.INVALID_CREDENTIALS.message);
   });
 
   it("handles 429 rate limit by status code string", () => {
-    // Note: status code matching only works if errorMessage resolves to "429"
-    // It gets there via: error.response.status.toString() when no message present
-    const error = {
-      response: { status: 429, data: {} },
-      message: "",
-    };
-    const result = getUserFriendlyError(error);
-    // message is "", so it falls to status code check
-    expect(result).toContain("too many");
+    const error = { response: { status: 429, data: {} }, message: "" };
+    expect(getUserFriendlyError(error)).toBe(MESSAGES.RATE_LIMITED.message);
   });
 
-  // ⚠️ EDGE CASE: 401 status with a message that doesn't match any key
-  it("uses default message for unmapped 401 with generic message", () => {
+  it("uses the caller's default for an unmapped 401 with a generic message", () => {
     const error = {
       response: { status: 401, data: { message: "access_denied_xyz" } },
       message: "Request failed",
     };
-    const result = getUserFriendlyError(
-      error,
-      "Unable to log you in. Please check your credentials and try again.",
+    const fallback = "Unable to log you in. Please check your credentials and try again.";
+    expect(getUserFriendlyError(error, fallback)).toBe(fallback);
+  });
+});
+
+// ==============================================================
+// getUserFriendlyError(): codes from the backend
+// ==============================================================
+
+describe("getUserFriendlyError(): codes from the backend", () => {
+  it("words a known code from the catalogue, whatever the backend message says", () => {
+    expect(getUserFriendlyError(withCode("ACCOUNT_LOCKED", "Account temporarily locked.", 403))).toBe(
+      MESSAGES.ACCOUNT_LOCKED.message,
     );
-    expect(result).toBe(
-      "Unable to log you in. Please check your credentials and try again.",
+    expect(getUserFriendlyError(withCode("PASSWORD_TOO_COMMON", "Password too common"))).toBe(
+      MESSAGES.PASSWORD_TOO_COMMON.message,
+    );
+    expect(getUserFriendlyError(withCode("INVALID_CREDENTIALS", "Invalid email or password.", 401))).toBe(
+      MESSAGES.INVALID_CREDENTIALS.message,
+    );
+  });
+
+  it("beats the caller's default for a known code", () => {
+    expect(getUserFriendlyError(withCode("EMAIL_TAKEN", "x", 409), "My default")).toBe(
+      MESSAGES.EMAIL_TAKEN.message,
+    );
+  });
+
+  it("ignores a code the catalogue does not know and uses the older mapping", () => {
+    expect(getUserFriendlyError(withCode("SOMETHING_NEW", "Invalid credentials", 401))).toBe(
+      MESSAGES.INVALID_CREDENTIALS.message,
+    );
+  });
+
+  it("words a timeout and a dropped connection from the catalogue", () => {
+    expect(getUserFriendlyError({ code: "ECONNABORTED", message: "timeout of 10000ms exceeded" })).toBe(
+      MESSAGES.TIMEOUT.message,
+    );
+    expect(getUserFriendlyError({ code: "ERR_NETWORK", message: "Network Error" })).toBe(
+      MESSAGES.NETWORK_ERROR.message,
     );
   });
 });
@@ -142,19 +158,13 @@ describe("isNetworkError()", () => {
 
   it("returns false for a 401 auth error", () => {
     expect(
-      isNetworkError({
-        response: { status: 401 },
-        message: "Request failed with status code 401",
-      }),
+      isNetworkError({ response: { status: 401 }, message: "Request failed with status code 401" }),
     ).toBe(false);
   });
 
   it("returns false for a 500 server error", () => {
     expect(
-      isNetworkError({
-        response: { status: 500 },
-        message: "Request failed with status code 500",
-      }),
+      isNetworkError({ response: { status: 500 }, message: "Request failed with status code 500" }),
     ).toBe(false);
   });
 });
@@ -185,9 +195,7 @@ describe("isAuthError()", () => {
   });
 
   it("returns false for network error", () => {
-    expect(
-      isAuthError({ message: "Network Error", code: "ECONNABORTED" }),
-    ).toBe(false);
+    expect(isAuthError({ message: "Network Error", code: "ECONNABORTED" })).toBe(false);
   });
 });
 
@@ -227,9 +235,7 @@ describe("getRetryMessage()", () => {
   });
 
   it("gives auth-specific retry message", () => {
-    expect(getRetryMessage({ response: { status: 401 } })).toContain(
-      "credentials",
-    );
+    expect(getRetryMessage({ response: { status: 401 } })).toContain("credentials");
   });
 
   it("gives generic message for unknown error", () => {
