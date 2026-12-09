@@ -55,6 +55,14 @@ $AuthHints = @{
     'AUTH-A11' = 'A guard: exactly 72 bytes is the most bcrypt can use and must still be accepted.'
     'AUTH-R16' = 'F424: the reset route needs the same password policy as sign-up, checked BEFORE the token is used, so a refused password does not use up the token.'
     'AUTH-R17' = 'F425: login_attempts rows survive a password reset, so a locked account stays locked after a successful reset. Delete the account login_attempts rows in the same statement that consumes the token.'
+    'AUTH-M1' = 'Known error messages get a stable code from the ErrorCodes middleware (backend/pkg/middleware/error_codes.go); the frontend words its messages by code. A wrong password must answer INVALID_CREDENTIALS.'
+    'AUTH-M2' = 'A locked account must answer ACCOUNT_LOCKED (message: Account temporarily locked.).'
+    'AUTH-M3' = 'A duplicate sign-up must answer EMAIL_TAKEN.'
+    'AUTH-M4' = 'A request without a session must answer AUTH_REQUIRED.'
+    'AUTH-M5' = 'An invalid, expired or used reset token must answer RESET_LINK_INVALID.'
+    'AUTH-M6' = 'A customer on an admin route must answer ADMIN_ONLY.'
+    'AUTH-M7' = 'A guard: success responses must never gain a code.'
+    'AUTH-M8' = 'A guard: a code that a handler sets itself must be kept (VENDOR_PROFILE_REQUIRED).'
     'AUTH-C1' = 'Session cookies must be HttpOnly with SameSite; the CSRF cookie must stay readable by the page.'
     'AUTH-C2' = 'F414: Secure depends on COOKIE_SECURE (default off). Production must set it, and logout must clear cookies with the same flags.'
     'AUTH-C3' = 'Authenticated state-changing routes must demand the X-CSRF-Token header.'
@@ -94,6 +102,7 @@ function Get-AuthClaims {
         @{ Text = 'An over-long password is refused cleanly before a reset token is used.'; Needs = @('AUTH-R12') }
         @{ Text = 'Passwords need 8 characters to 72 bytes and may not be a very common one, at sign-up and at reset, and a refused password never uses up a reset token.'; Needs = @('AUTH-A8', 'AUTH-A9', 'AUTH-A10', 'AUTH-A11', 'AUTH-R16') }
         @{ Text = 'A successful password reset lifts the account lock.'; Needs = @('AUTH-R17') }
+        @{ Text = 'Known error messages carry a stable code that the frontend turns into wording; codes set by a handler are kept and success responses are untouched.'; Needs = @('AUTH-M1', 'AUTH-M2', 'AUTH-M3', 'AUTH-M4', 'AUTH-M5', 'AUTH-M6', 'AUTH-M7', 'AUTH-M8') }
         @{ Text = 'Only the named website origin receives CORS permission.'; Needs = @('AUTH-E2', 'AUTH-E3') }
     )
 }

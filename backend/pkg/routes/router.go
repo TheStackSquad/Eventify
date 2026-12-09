@@ -75,6 +75,7 @@ func ConfigureRouter(
 	// Global middleware (applied to all routes)
 	router.Use(gin.Recovery())
     router.Use(middleware.DropAuthQuery()) // WIRING:auth: the query string of /auth/ requests never reaches a logger (F410)
+    router.Use(middleware.ErrorCodes())    // WIRING:auth: adds a stable "code" to known error messages; the frontend wording is keyed by it
 	router.Use(requestLogger())
 	router.Use(ginzerolog.SetLogger())
 	router.Use(corsConfig())
