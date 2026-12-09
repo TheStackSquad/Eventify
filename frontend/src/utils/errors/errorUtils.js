@@ -1,75 +1,68 @@
 // src/utils/errors/errorUtils.js
 
+import { MESSAGES, resolveError } from "@/utils/messages";
+
+// Older, message-based wording. It only answers when a response carries no code the catalogue knows.
 const ERROR_MESSAGES = {
+  // Network & connection
+  "Network Error": MESSAGES.NETWORK_ERROR.message,
+  ERR_NETWORK: MESSAGES.NETWORK_ERROR.message,
+  ERR_CONNECTION_REFUSED: MESSAGES.NETWORK_ERROR.message,
+  timeout: MESSAGES.TIMEOUT.message,
+  ERR_TIMED_OUT: MESSAGES.TIMEOUT.message,
 
-  // Network & Connection Errors
-  "Network Error": "Unable to connect. Please check your internet connection.",
-  ERR_NETWORK: "Connection lost. Please check your internet and try again.",
-  ERR_CONNECTION_REFUSED: "Cannot reach the server. Please try again later.",
-  timeout: "The request took too long. Please try again.",
-  ERR_TIMED_OUT: "Request timed out. Please check your connection.",
+  // Authentication
+  "Invalid credentials": MESSAGES.INVALID_CREDENTIALS.message,
+  "User not found": "We couldn't find that account.",
+  "Email already exists": MESSAGES.EMAIL_TAKEN.message,
+  "Email already in use": MESSAGES.EMAIL_TAKEN.message,
+  "Invalid token": MESSAGES.SESSION_EXPIRED.message,
+  "Token expired": MESSAGES.SESSION_EXPIRED.message,
+  Unauthorized: MESSAGES.AUTH_REQUIRED.message,
+  "Invalid email or password": MESSAGES.INVALID_CREDENTIALS.message,
+  "Account locked": MESSAGES.ACCOUNT_LOCKED.message,
+  "Account not verified": "Verify your email address first, then log in.",
 
-  // Authentication Errors
-  "Invalid credentials": "The email or password you entered is incorrect.",
-  "User not found": "No account exists with this email address.",
-  "Email already exists":
-    "This email is already registered. Try logging in instead.",
-  "Email already in use":
-    "This email is already registered. Try logging in instead.",
-  "Invalid token": "Your session has expired. Please log in again.",
-  "Token expired": "Your session has expired. Please log in again.",
-  Unauthorized: "Please log in to continue.",
-  "Invalid email or password":
-    "The email or password you entered is incorrect.",
-  "Account locked": "Your account has been locked. Please contact support.",
-  "Account not verified": "Please verify your email address before logging in.",
+  // Validation
+  "Email is required": "Add your email address to continue.",
+  "Password is required": "Add your password to continue.",
+  "Name is required": "Add your name to continue.",
+  "Invalid email format": MESSAGES.INVALID_EMAIL.message,
+  "Password too short": MESSAGES.PASSWORD_TOO_SHORT.message,
+  "Passwords do not match": "Those passwords don't match. Check them and try again.",
+  "Weak password": "Pick a stronger password. Mix letters, numbers and a symbol.",
 
-  // Validation Errors
+  // Server
+  "Internal server error": MESSAGES.SERVER_ERROR.message,
+  "Service unavailable": MESSAGES.SERVICE_UNAVAILABLE.message,
+  "Bad gateway": MESSAGES.SERVICE_UNAVAILABLE.message,
+  500: MESSAGES.SERVER_ERROR.message,
+  502: MESSAGES.SERVICE_UNAVAILABLE.message,
+  503: MESSAGES.SERVICE_UNAVAILABLE.message,
+  504: MESSAGES.TIMEOUT.message,
 
-  "Email is required": "Please enter your email address.",
-  "Password is required": "Please enter your password.",
-  "Name is required": "Please enter your name.",
-  "Invalid email format": "Please enter a valid email address.",
-  "Password too short": "Your password must be at least 8 characters long.",
-  "Passwords do not match": "The passwords you entered don't match.",
-  "Weak password":
-    "Please choose a stronger password with uppercase, lowercase, and numbers.",
+  // Rate limiting
+  "Too many requests": MESSAGES.RATE_LIMITED.message,
+  "Rate limit exceeded": MESSAGES.RATE_LIMITED.message,
+  429: MESSAGES.RATE_LIMITED.message,
 
-  // Server Errors
-
-  "Internal server error": "Something went wrong on our end. Please try again.",
-  "Service unavailable":
-    "Our service is temporarily unavailable. Please try again soon.",
-  "Bad gateway": "We're experiencing technical difficulties. Please try again.",
-  500: "Something went wrong on our end. Please try again.",
-  502: "We're experiencing technical difficulties. Please try again.",
-  503: "Our service is temporarily unavailable. Please try again soon.",
-  504: "The request took too long. Please try again.",
-
-  // Rate Limiting
-
-  "Too many requests":
-    "You've made too many attempts. Please wait a moment and try again.",
-  "Rate limit exceeded":
-    "You've made too many attempts. Please wait a moment and try again.",
-  429: "You've made too many attempts. Please wait a moment and try again.",
-
-  // Generic Fallbacks
-  "Login failed":
-    "Unable to log you in. Please check your credentials and try again.",
-  "Signup failed": "Unable to create your account. Please try again.",
-  "An unexpected error occurred":
-    "Something unexpected happened. Please try again.",
-  "Something went wrong": "Something unexpected happened. Please try again.",
+  // Generic fallbacks
+  "Login failed": "That login didn't work. Check your details and try again.",
+  "Signup failed": MESSAGES.SIGNUP_FAILED.message,
+  "An unexpected error occurred": MESSAGES.UNKNOWN.message,
+  "Something went wrong": MESSAGES.UNKNOWN.message,
 };
 
-export function getUserFriendlyError(
-  error,
-  defaultMessage = "Something went wrong. Please try again.",
-) {
+export function getUserFriendlyError(error, defaultMessage = MESSAGES.UNKNOWN.message) {
   if (!error) return defaultMessage;
 
-  // Extract error message from various error formats
+  // A code from the backend, or a network problem: the central catalogue words it.
+  const resolved = resolveError(error);
+  if (resolved.source === "code" || resolved.source === "network" || resolved.source === "timeout") {
+    return resolved.message;
+  }
+
+  // Older message-based wording, for responses that carry no code the catalogue knows.
   let errorMessage = "";
 
   if (typeof error === "string") {
@@ -84,12 +77,10 @@ export function getUserFriendlyError(
     errorMessage = error.response.status.toString();
   }
 
-  // Check for exact match first
   if (ERROR_MESSAGES[errorMessage]) {
     return ERROR_MESSAGES[errorMessage];
   }
 
-  // Check for partial match (case-insensitive)
   const lowerErrorMsg = errorMessage.toLowerCase();
   for (const [key, value] of Object.entries(ERROR_MESSAGES)) {
     if (lowerErrorMsg.includes(key.toLowerCase())) {
@@ -97,7 +88,6 @@ export function getUserFriendlyError(
     }
   }
 
-  // Return default message if no match found
   return defaultMessage;
 }
 
