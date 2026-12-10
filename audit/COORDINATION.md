@@ -91,3 +91,5 @@ DECISIONS v1 (ORD agent + SUB/rig agent, applied by the owner)
 - AUTH claims migration 000023 (refresh_tokens.parent_id ON DELETE SET NULL, F422). The next free number is 000024.
 
 - AUTH claims migration 000024 (password reset: users.password_changed_at, hashed reset tokens, outbox scrub trigger; F407, F409, F410, F411, F421). The next free number is 000025. POST /auth/verify-reset-token replaces the GET route; router.go gets one WIRING line (DropAuthQuery).
+
+- AUTH (PR #80): known error messages get a stable code from the ErrorCodes middleware. Every new literal error message in a handler needs a line in backend/pkg/middleware/error_code_table.go (cd backend; go test ./pkg/middleware -run TestEveryErrorMessageHasACode names the missing ones); a handler that sets its own code keeps it. The frontend wording is keyed by code: every new code also needs a line in frontend/src/utils/messages/catalogue.js (the frontend contract test names the missing ones). The pre-push gate now runs the auth, middleware and utils Go tests.
