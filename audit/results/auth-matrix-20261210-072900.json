@@ -1,0 +1,618 @@
+[
+  {
+    "Id": "AUTH-B1",
+    "Name": "the backend answers on /health",
+    "Expected": "200",
+    "Actual": "200",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-S1",
+    "Name": "the session tables have the columns the code uses",
+    "Expected": "9 columns",
+    "Actual": "9 columns",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-S2",
+    "Name": "the token blacklist can hold a SHA-256 hash",
+    "Expected": "char(64)",
+    "Actual": "length 64",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-S3",
+    "Name": "the lockout clock has a time zone",
+    "Expected": "timestamp with time zone",
+    "Actual": "timestamp with time zone",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-A1",
+    "Name": "sign-up creates an account",
+    "Expected": "201",
+    "Actual": "201",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-A2",
+    "Name": "a sign-up cannot choose its own role",
+    "Expected": "created as customer",
+    "Actual": "HTTP 201, role 'customer'",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-A3",
+    "Name": "a sign-up cannot choose its own user id",
+    "Expected": "a server-generated id",
+    "Actual": "a different id was used",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-A4",
+    "Name": "the same email twice is refused cleanly",
+    "Expected": "409",
+    "Actual": "409",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-A5",
+    "Name": "the same email in another letter case is the same account",
+    "Expected": "409 (no second account)",
+    "Actual": "409",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-A6",
+    "Name": "invalid sign-ups are rejected",
+    "Expected": "400 for each",
+    "Actual": "400 400 400",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-A7",
+    "Name": "a password longer than bcrypt can use is refused",
+    "Expected": "400",
+    "Actual": "400",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-L1",
+    "Name": "a correct login succeeds and the answer holds no secrets",
+    "Expected": "200, no password, hash or reset token",
+    "Actual": "HTTP 200, secrets in body: False",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-L2",
+    "Name": "a wrong password and an unknown email get the same answer",
+    "Expected": "two identical 401 answers",
+    "Actual": "401 and 401, identical: True",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-L3",
+    "Name": "failed logins for emails that do not exist leave no record",
+    "Expected": "0 rows",
+    "Actual": "0 row(s)",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-C1",
+    "Name": "the session cookies are HttpOnly with SameSite; the CSRF cookie is readable",
+    "Expected": "access and refresh HttpOnly, csrf not",
+    "Actual": "access: HttpOnly=True SameSite=Lax; refresh: HttpOnly=True SameSite=Lax; csrf: HttpOnly=False SameSite=Lax",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-C2",
+    "Name": "the Secure flag on the session cookies",
+    "Expected": "on in production (COOKIE_SECURE=true, or SameSite=None)",
+    "Actual": "Secure=False on this local HTTP run",
+    "Outcome": "INFO",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-C3",
+    "Name": "logout without the CSRF header is refused",
+    "Expected": "403 CSRF_TOKEN_REQUIRED",
+    "Actual": "403 CSRF_TOKEN_REQUIRED",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-C4",
+    "Name": "logout with a wrong CSRF header is refused",
+    "Expected": "403 CSRF_TOKEN_INVALID",
+    "Actual": "403 CSRF_TOKEN_INVALID",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-T1",
+    "Name": "/auth/me without a session is refused",
+    "Expected": "401",
+    "Actual": "401",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-T2",
+    "Name": "/auth/me with a session returns the profile and no secrets",
+    "Expected": "200, own email, no secrets",
+    "Actual": "HTTP 200, email audit_auth_main_d3403a61d9@example.com, secrets: False",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-T3",
+    "Name": "forged tokens are refused",
+    "Expected": "401 for each of 3 forgeries",
+    "Actual": "unsigned (alg none) = 401; one signature character changed = 401; another user id, old signature = 401",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-T4",
+    "Name": "after logout the old access and refresh tokens are dead",
+    "Expected": "logout 200, then 401 and 401",
+    "Actual": "logout 200, replay 401 TOKEN_REVOKED, refresh 401",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-T5",
+    "Name": "logging out with a Bearer token revokes it",
+    "Expected": "logout 200, then 401",
+    "Actual": "logout 200, then 401",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-T6",
+    "Name": "refresh issues a new access and a new refresh token",
+    "Expected": "200 and two new tokens",
+    "Actual": "HTTP 200, access changed: True, refresh changed: True",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-T7",
+    "Name": "refresh without a cookie is refused",
+    "Expected": "401",
+    "Actual": "401",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-L5",
+    "Name": "login works whatever the letter case of the email",
+    "Expected": "200",
+    "Actual": "200",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-L4",
+    "Name": "an unknown email takes as long to refuse as a known one",
+    "Expected": "unknown at least half as slow as known",
+    "Actual": "known 69 ms, unknown 63 ms (request overhead removed)",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-K1",
+    "Name": "five wrong passwords lock the account, even for the right password",
+    "Expected": "5 x 401, then 403",
+    "Actual": "401 401 401 401 401, then 403",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-K2",
+    "Name": "the time of the last failed login is stored as the real time",
+    "Expected": "within 2 minutes of now",
+    "Actual": "0 seconds (this PC time zone: W. Central Africa Standard Time)",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-K3",
+    "Name": "the lock ends once the last failed login is 11 minutes old",
+    "Expected": "200",
+    "Actual": "200",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-T8",
+    "Name": "ten refreshes at once with one token do not split the session",
+    "Expected": "at most 1 new refresh token per round",
+    "Actual": "round 1: 10 of 10 answered 200, 1 different new refresh tokens; round 2: 10 of 10 answered 200, 1 different new refresh tokens; round 3: 10 of 10 answered 200, 1 different new refresh tokens",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-T9",
+    "Name": "a refresh token past its stored expiry is refused",
+    "Expected": "401",
+    "Actual": "HTTP 401 (token row found: 1)",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-T10",
+    "Name": "a session that began more than 30 days ago cannot be refreshed",
+    "Expected": "401",
+    "Actual": "first refresh 200, refresh 31 days into the session: 401",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-T11",
+    "Name": "reusing an old refresh token ends the whole session",
+    "Expected": "403 SECURITY_VIOLATION, then the newer token is dead (401)",
+    "Actual": "rotation 200, reuse 403 SECURITY_VIOLATION, newer token 401",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-T12",
+    "Name": "the same old token used twice in a row gets the same new tokens",
+    "Expected": "200 and 200 with one new token",
+    "Actual": "HTTP 200 and 200, same new token: True",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-T13",
+    "Name": "a browser session keeps its 24 hour life when it is refreshed",
+    "Expected": "23 to 25 hours",
+    "Actual": "at login 24 h; after a refresh (HTTP 200) 24 h",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-T14",
+    "Name": "a \"remember me\" session keeps its 30 day life when it is refreshed",
+    "Expected": "700 to 721 hours",
+    "Actual": "at login 720 h; after a refresh (HTTP 200) 720 h",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-P1",
+    "Name": "an admin route without a session is refused",
+    "Expected": "401",
+    "Actual": "401",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-P2",
+    "Name": "a customer cannot read an admin route",
+    "Expected": "403",
+    "Actual": "403",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-P3",
+    "Name": "a customer cannot use an admin action",
+    "Expected": "403",
+    "Actual": "403",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-P4",
+    "Name": "an admin can read an admin route",
+    "Expected": "200",
+    "Actual": "200",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-P5",
+    "Name": "a deleted admin with a still-valid token is refused with 403, not a server error",
+    "Expected": "403",
+    "Actual": "403",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-T15",
+    "Name": "removing an old refresh token does not end the session below it",
+    "Expected": "the newer token survives and still refreshes (200)",
+    "Actual": "first refresh 200; old row removed: 1; newer row still stored: 1; refresh with the newer token: 200",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-P6",
+    "Name": "a customer without a vendor profile is refused a vendor-only action with 403, not a server error",
+    "Expected": "403",
+    "Actual": "403",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-P7",
+    "Name": "a customer without a vendor profile is refused /subscription/me with 403",
+    "Expected": "403",
+    "Actual": "403",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-R1",
+    "Name": "a reset request for a known email queues exactly one reset email with a token",
+    "Expected": "200 and 1 email with a 64 character token",
+    "Actual": "HTTP 200, 1 email(s), token in the email: True",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-R2",
+    "Name": "a reset request for an unknown email looks the same and sends nothing",
+    "Expected": "same status and body, no email",
+    "Actual": "status 200 and 200, identical body: True, emails added: 0",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-R3",
+    "Name": "the value stored in the database is not itself a usable reset token",
+    "Expected": "401 (only a hash is stored)",
+    "Actual": "HTTP 401",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-R4",
+    "Name": "a reset link works: verify, reset, then only the new password logs in",
+    "Expected": "verify 200, reset 200, new login 200, old login 401",
+    "Actual": "verify 200, reset 200, new password 200, old password 401",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-R5",
+    "Name": "a reset token works once",
+    "Expected": "the second use is refused (401) and the password is unchanged",
+    "Actual": "second use 401, the password from the first reset still logs in: 200",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-R13",
+    "Name": "a successful reset queues a \"your password was changed\" email",
+    "Expected": "1 email",
+    "Actual": "1 email(s)",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-R6",
+    "Name": "two simultaneous resets with one token: exactly one succeeds",
+    "Expected": "one success in each of 3 rounds",
+    "Actual": "round 1: 1 of 2 succeeded; round 2: 1 of 2 succeeded; round 3: 1 of 2 succeeded",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-R7",
+    "Name": "after a reset the sessions that existed before it are dead",
+    "Expected": "old access token 401 and old refresh token 401",
+    "Actual": "before the reset 200; reset 200; old access token now 401; old refresh token now 401",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-R8",
+    "Name": "a reset token never appears in the backend log",
+    "Expected": "neither a token in a URL nor a real token",
+    "Actual": "token in a URL logged: False; real token logged: False; log size: 85102 characters",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-R9",
+    "Name": "an expired reset token is refused",
+    "Expected": "401",
+    "Actual": "HTTP 401",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-R10",
+    "Name": "a new reset request replaces the previous token",
+    "Expected": "first token 401, second token 200",
+    "Actual": "first 401, second 200, tokens differ: True",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-R11",
+    "Name": "at most 3 reset emails per address per hour",
+    "Expected": "exactly 3 emails after 5 requests",
+    "Actual": "3 email(s)",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-R12",
+    "Name": "an over-long password is refused without using up the token",
+    "Expected": "400, then the same token still works (200)",
+    "Actual": "over-long password 400, normal password with the same token 200",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-R14",
+    "Name": "once a reset email is sent, the token is removed from the outbox",
+    "Expected": "1 email row and no token left in it",
+    "Actual": "1 row(s), 0 still holding a token",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-R15",
+    "Name": "the token cannot be sent in a URL: the verify route accepts only a request body",
+    "Expected": "GET answers 404 or 405",
+    "Actual": "GET answered 404",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-A8",
+    "Name": "a password shorter than 8 characters is refused at sign-up",
+    "Expected": "400",
+    "Actual": "400",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-A9",
+    "Name": "a very common password is refused at sign-up",
+    "Expected": "400",
+    "Actual": "400",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-A10",
+    "Name": "a good password with symbols such as . and $ is accepted",
+    "Expected": "201",
+    "Actual": "201",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-A11",
+    "Name": "a password of exactly 72 bytes is accepted",
+    "Expected": "201",
+    "Actual": "201",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-R16",
+    "Name": "a reset refuses a short and a common password without using up the token",
+    "Expected": "400, 400, then the same token works (200)",
+    "Actual": "7 characters 400; common password 400; a good password with the same token 200",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-R17",
+    "Name": "a successful reset lifts the account lock",
+    "Expected": "locked (403) before the reset, the new password logs in (200) after",
+    "Actual": "5 wrong passwords: 401 401 401 401 401; right password while locked: 403; reset 200; new password after the reset: 200",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-M1",
+    "Name": "a wrong password answers with the code INVALID_CREDENTIALS",
+    "Expected": "401 INVALID_CREDENTIALS",
+    "Actual": "401 INVALID_CREDENTIALS",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-M2",
+    "Name": "a locked account answers with the code ACCOUNT_LOCKED",
+    "Expected": "403 ACCOUNT_LOCKED",
+    "Actual": "403 ACCOUNT_LOCKED",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-M3",
+    "Name": "a duplicate sign-up answers with the code EMAIL_TAKEN",
+    "Expected": "409 EMAIL_TAKEN",
+    "Actual": "409 EMAIL_TAKEN",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-M4",
+    "Name": "a request without a session answers with the code AUTH_REQUIRED",
+    "Expected": "401 AUTH_REQUIRED",
+    "Actual": "401 AUTH_REQUIRED",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-M5",
+    "Name": "an invalid reset token answers with the code RESET_LINK_INVALID",
+    "Expected": "401 RESET_LINK_INVALID",
+    "Actual": "401 RESET_LINK_INVALID",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-M6",
+    "Name": "a customer on an admin route answers with the code ADMIN_ONLY",
+    "Expected": "403 ADMIN_ONLY",
+    "Actual": "403 ADMIN_ONLY",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-M7",
+    "Name": "a success response never gains a code",
+    "Expected": "200 and no code",
+    "Actual": "200, code: []",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-M8",
+    "Name": "a code that a handler sets itself is kept",
+    "Expected": "403 VENDOR_PROFILE_REQUIRED",
+    "Actual": "403 VENDOR_PROFILE_REQUIRED",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-E1",
+    "Name": "/health does not describe the rate-limit settings",
+    "Expected": "no rate-limit details",
+    "Actual": "HTTP 200, details shown: False",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-E2",
+    "Name": "an unknown website gets no CORS permission",
+    "Expected": "no Access-Control-Allow-Origin",
+    "Actual": "HTTP 403, header: none",
+    "Outcome": "PASS",
+    "Note": ""
+  },
+  {
+    "Id": "AUTH-E3",
+    "Name": "the site itself gets CORS permission with credentials",
+    "Expected": "origin echoed, credentials true",
+    "Actual": "HTTP 204, origin http://localhost:3000, credentials true",
+    "Outcome": "PASS",
+    "Note": ""
+  }
+]

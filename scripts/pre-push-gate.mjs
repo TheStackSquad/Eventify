@@ -348,10 +348,20 @@ if (touchesBackend) {
     };
   });
 
-  step("go unit tests (models, vendor handlers)", "gotests", () => {
+  step("go unit tests (models, vendor handlers, auth, middleware, utils)", "gotests", () => {
     const t = run(
       "go",
-      ["test", "./pkg/models/...", "./pkg/handlers/vendor/..."],
+      [
+        "test",
+        "./pkg/models/...",
+        "./pkg/handlers/vendor/...",
+        "./pkg/handlers/auth/...",
+        "./pkg/handlers/subscription/...",
+        "./pkg/middleware/...",
+        "./pkg/utils/...",
+        "./pkg/services/auth/...",
+        "./pkg/services/email/...",
+      ],
       { cwd: BACK },
     );
     if (t.timedOut) return { ok: false, detail: timedOutDetail("go test") };
