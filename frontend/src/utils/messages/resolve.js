@@ -8,6 +8,18 @@ import { MESSAGES, STATUS_CODES } from "./catalogue";
 
 const TITLES = { error: "Something went wrong", warn: "Heads up", info: "Good to know" };
 
+// The response interceptor replaces a failed session refresh with an Error whose message names what happened.
+const SESSION_SENTINELS = {
+  REFRESH_TOKEN_EXPIRED: "SESSION_EXPIRED",
+  REFRESH_TOKEN_INVALID: "SESSION_EXPIRED",
+  REFRESH_FAILED: "SESSION_EXPIRED",
+  SESSION_EXPIRED: "SESSION_EXPIRED",
+  RETRY_EXHAUSTED: "SESSION_EXPIRED",
+  TOKEN_REUSE_DETECTED: "SECURITY_VIOLATION",
+  REFRESH_NETWORK_ERROR: "NETWORK_ERROR",
+  REFRESH_TIMEOUT: "TIMEOUT",
+};
+
 // Technical text must never reach a person.
 const TECHNICAL =
   /(sqlstate|pq:|\bsql\b|duplicate key|violates|constraint|panic|nil pointer|goroutine|stack trace|<html|<!doctype|econn|enotfound|\.go:\d+)/i;
@@ -54,6 +66,8 @@ export function resolveError(error) {
   if (r.code && MESSAGES[r.code]) return build(r.code, "code", r.status);
 
   if (!r.hasResponse) {
+    const session = SESSION_SENTINELS[String(r.text).trim()];
+    if (session) return build(session, "session");
     if (["ECONNABORTED", "ETIMEDOUT", "ERR_TIMED_OUT"].includes(r.axiosCode) || /timeout|timed out/i.test(r.text)) {
       return build("TIMEOUT", "timeout");
     }
@@ -76,7 +90,7 @@ export function resolveError(error) {
 // Returns null unless the catalogue is sure: a known code, a timeout or a dropped connection.
 export function parseVoiced(error) {
   const r = resolveError(error);
-  if (r.source !== "code" && r.source !== "network" && r.source !== "timeout") return null;
+  if (!["code", "network", "timeout", "session"].includes(r.source)) return null;
   return {
     title: TITLES[r.tone] || TITLES.error,
     message: r.message,

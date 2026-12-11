@@ -58,7 +58,7 @@ export function getUserFriendlyError(error, defaultMessage = MESSAGES.UNKNOWN.me
 
   // A code from the backend, or a network problem: the central catalogue words it.
   const resolved = resolveError(error);
-  if (resolved.source === "code" || resolved.source === "network" || resolved.source === "timeout") {
+  if (["code", "network", "timeout", "session"].includes(resolved.source)) {
     return resolved.message;
   }
 
