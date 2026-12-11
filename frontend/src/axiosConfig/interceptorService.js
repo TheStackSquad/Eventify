@@ -25,7 +25,16 @@ const debugLog = (category, message, data = {}) => {
   );
 };
 
-const AUTH_ENDPOINTS = ["/auth/login", "/auth/signup", "/auth/refresh"];
+// Account endpoints answer 401 for reasons that have nothing to do with a session: a wrong password, a reset link that is
+// expired or used. A 401 from them must reach the caller untouched: no silent refresh, no retry, no clearing of auth.
+const AUTH_ENDPOINTS = [
+  "/auth/login",
+  "/auth/signup",
+  "/auth/refresh",
+  "/auth/forgot-password",
+  "/auth/verify-reset-token",
+  "/auth/reset-password",
+];
 const MAX_QUEUE_SIZE = 50;
 const REFRESH_TIMEOUT = 10000; // 10 seconds max for refresh
 
