@@ -124,19 +124,22 @@ router.GET("/api/csrf-token",
 	// AUTH ROUTES (Special handling)
 	// ============================================
 	auth := router.Group("/auth")
-	auth.Use(middleware.RateLimit(utils.AuthLimiter))
+	// WIRING:auth: the strict limiter only where a password or a reset token is tried (F427); the calls the app makes all the time get the generous one
+    credentialLimit := middleware.RateLimit(utils.AuthLimiter)
+    sessionLimit := middleware.RateLimit(utils.PublicLimiter)
 	{
 		// Public auth endpoints (no CSRF)
-		auth.POST("/signup", authHandler.Signup)
-		auth.POST("/login", authHandler.Login)
-		auth.POST("/refresh", authHandler.RefreshToken)
-		auth.POST("/forgot-password", authHandler.ForgotPassword)
-		auth.POST("/verify-reset-token", authHandler.VerifyResetToken) // the token travels in the body, never in a URL (F410)
-		auth.POST("/reset-password", authHandler.ResetPassword)
+		auth.POST("/signup", credentialLimit, authHandler.Signup)
+		auth.POST("/login", credentialLimit, authHandler.Login)
+		auth.POST("/refresh", sessionLimit, authHandler.RefreshToken)
+		auth.POST("/forgot-password", credentialLimit, authHandler.ForgotPassword)
+		auth.POST("/verify-reset-token", credentialLimit, authHandler.VerifyResetToken) // the token travels in the body, never in a URL (F410)
+		auth.POST("/reset-password", credentialLimit, authHandler.ResetPassword)
 
 		// Protected auth endpoints (require CSRF)
 		protected := auth.Group("")
-		protected.Use(middleware.AuthMiddleware(authService))
+protected.Use(sessionLimit)
+protected.Use(middleware.AuthMiddleware(authService))
 		protected.Use(middleware.CSRFProtection(csrfConfig))
 		{
 			protected.POST("/logout", authHandler.Logout)
