@@ -402,6 +402,7 @@ describe("middleware — public API routes", () => {
   it.each([
     "/api/payments/verify",
     "/api/orders/initialize",
+    "/api/orders/quote",
     "/api/webhooks/paystack",
     "/api/v1/feedback",
     "/api/v1/vendors",

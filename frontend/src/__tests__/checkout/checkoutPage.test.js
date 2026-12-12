@@ -16,10 +16,23 @@
 import React from "react";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import CheckoutPage from "@/app/checkout/page";
+import { useCartTotals } from "@/app/checkout/utils/useCartTotals";
 import { useCart } from "@/context/cartContext";
 import { useRouter } from "next/navigation";
 
 // ── Mocks ────────────────────────────────────────────────────────────────────
+jest.mock("@/app/checkout/utils/useCartTotals", () => ({
+  useCartTotals: jest.fn(),
+}));
+
+jest.mock("@/utils/hooks/useQuote", () => ({
+  useQuote: () => ({
+    status: "ready",
+    totals: { subtotal: 0 },
+    errorMessage: null,
+    refetch: () => {},
+  }),
+}));
 
 jest.mock("@/context/cartContext", () => ({
   useCart: jest.fn(),
@@ -94,9 +107,27 @@ const setCart = (items = [], itemCount = items.length) => {
 };
 
 beforeEach(() => {
-  useRouter.mockReturnValue(mockRouter);
-  localStorage.clear();
   jest.clearAllMocks();
+  useRouter.mockReturnValue(mockRouter);
+  useCartTotals.mockReturnValue({
+    totals: {
+      subtotal: 0,
+      serviceFee: 0,
+      vat: 0,
+      total: 0,
+      finalTotal: 0,
+      finalTotalKobo: 0,
+      count: 0,
+      hasMixedTiers: false,
+      hasCalculationError: false,
+      hasUnavailable: false,
+    },
+    source: "local",
+    status: "ready",
+    canPay: true,
+    refetch: jest.fn(),
+  });
+  localStorage.clear();
 });
 
 // ── Empty cart ────────────────────────────────────────────────────────────────
@@ -228,11 +259,30 @@ it("⚠️ does NOT pass userData as initialData to CustomerForm (removed from C
 // ── Calculation error resilience ──────────────────────────────────────────────
 
 describe("cart calculation error resilience", () => {
-  it("renders an error alert banner when items have invalid prices", () => {
-    setCart([makeCartItem({ price: null })], 1);
-    render(<CheckoutPage />);
-    expect(screen.getByRole("alert")).toHaveTextContent(/invalid price/i);
+it("renders an error alert banner when items have invalid prices", () => {
+  setCart([makeCartItem({ price: null })], 1);
+  useCartTotals.mockReturnValueOnce({
+    totals: {
+      subtotal: 0,
+      serviceFee: 0,
+      vat: 0,
+      total: 0,
+      finalTotal: 0,
+      finalTotalKobo: 0,
+      count: 0,
+      hasMixedTiers: false,
+      hasCalculationError: true,
+      calculationError: "Invalid price in cart",
+      hasUnavailable: false,
+    },
+    source: "local",
+    status: "ready",
+    canPay: false,
+    refetch: jest.fn(),
   });
+  render(<CheckoutPage />);
+  expect(screen.getByRole("alert")).toHaveTextContent(/invalid price/i);
+});
 
   it("⚠️ NULL METADATA: paymentMetadata can be null when formatOrderMetadata fails", () => {
     // GAP: The paymentMetadata useMemo also has a try-catch returning null.

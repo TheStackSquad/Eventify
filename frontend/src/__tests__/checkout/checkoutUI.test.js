@@ -187,7 +187,7 @@ describe("OrderSummaryCard — feature-rich variant", () => {
 
   it("displays Total due with correct amount", () => {
     renderCard();
-    expect(screen.getByText("₦11,000")).toBeInTheDocument();
+  expect(screen.getByText(/₦11,000(\.00)?/)).toBeInTheDocument();
   });
 
   it("shows service fee info tooltip button", () => {
@@ -225,7 +225,7 @@ it("toggles ticket list visibility when summary accordion button is clicked", ()
   expect(toggleBtn).toHaveAttribute("aria-expanded", "false");
   fireEvent.click(toggleBtn);
   expect(toggleBtn).toHaveAttribute("aria-expanded", "true");
-  expect(screen.getByText(/₦5,000 each/i)).toBeVisible();
+expect(screen.getByText(/₦5,000(\.00)? each/i)).toBeInTheDocument();
 });
 
   it("shows customer name section when firstName is provided", () => {

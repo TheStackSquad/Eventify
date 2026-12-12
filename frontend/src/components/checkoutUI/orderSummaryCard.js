@@ -6,7 +6,9 @@ import { memo, useId, useState } from "react";
 import { Receipt, ChevronDown, Check } from "lucide-react";
 import InfoTip from "@/components/checkoutUI/infoTip";
 
-const naira = (n) => `₦${Number(n || 0).toLocaleString("en-NG")}`;
+// Always two decimals: the server prices in whole kobo, so ₦913.70 must not show as ₦913.7.
+const naira = (n) =>
+  `₦${Number(n || 0).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 const OrderSummaryCard = memo(
   ({ customerInfo, itemCount, orderBreakdown, items }) => {
@@ -15,8 +17,6 @@ const OrderSummaryCard = memo(
 
     const { subtotal, serviceFee, vat, finalTotal } = orderBreakdown;
     const itemsBreakdown = orderBreakdown.itemsBreakdown || [];
-    const hasSmall = itemsBreakdown.some((b) => b.tier === "small");
-    const hasPremium = itemsBreakdown.some((b) => b.tier !== "small");
 
     // Summary line shown while the ticket list is collapsed
     const eventCount = new Set(items.map((i) => i.eventTitle)).size;
@@ -133,25 +133,19 @@ const OrderSummaryCard = memo(
                     Secure payment processing, instant ticket delivery and
                     customer support for your order.
                   </p>
-                  {hasSmall && !hasPremium && (
-                    <p className="mt-2">
-                      A flat 10% of the ticket price, VAT included.
-                    </p>
-                  )}
-                  {hasPremium && !hasSmall && (
-                    <p className="mt-2">
-                      7% of the ticket price + ₦50 per ticket. VAT is added
-                      separately.
-                    </p>
-                  )}
-                  {hasSmall && hasPremium && (
+                  <p className="mt-2">
+                    A small fixed amount plus a percentage of the ticket price.
+                    The percentage gets lower on higher-priced tickets. VAT is
+                    added on top of our fee.
+                  </p>
+                  {itemsBreakdown.length > 1 && (
                     <ul className="mt-2 space-y-1">
                       {itemsBreakdown.map((b, i) => (
-                        <li key={i} className="flex justify-between gap-3">
-                          <span className="truncate">
-                            {b.eventTitle} (
-                            {b.tier === "small" ? "10%" : "7% + ₦50"})
-                          </span>
+                        <li
+                          key={b.cartId ?? i}
+                          className="flex justify-between gap-3"
+                        >
+                          <span className="truncate">{b.eventTitle}</span>
                           <span>{naira(b.serviceFee)}</span>
                         </li>
                       ))}
@@ -173,7 +167,7 @@ const OrderSummaryCard = memo(
                     <p className="mt-1">
                       VAT applies to our fee only, never to the ticket price.
                       It’s worked out per ticket and rounded, so the total can
-                      differ by a few naira from 7.5% of the combined fee.
+                      differ by a few kobo from 7.5% of the combined fee.
                     </p>
                     <p className="mt-2 text-gray-400">
                       Tickets up to ₦5,000 have VAT included in their 10% fee.

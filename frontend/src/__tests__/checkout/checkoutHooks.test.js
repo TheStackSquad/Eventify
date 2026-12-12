@@ -270,18 +270,18 @@ describe("usePaystackIntegration", () => {
   // ── handlePayment — error handling ────────────────────────────────────────
 
   describe("handlePayment — error handling", () => {
-    it("shows sold-out toast for 409 response", async () => {
-      const err = { response: { status: 409 } };
-      backendInstance.post.mockRejectedValueOnce(err);
-      const { result } = render();
-      await act(async () => {
-        await result.current.handlePayment();
-      });
-      expect(toastAlert.error).toHaveBeenCalledWith(
-        expect.stringContaining("sold out"),
-      );
-      expect(result.current.isLoading).toBe(false);
-    });
+ it("shows error toast for 409 response", async () => {
+   const err = { response: { status: 409 } };
+   backendInstance.post.mockRejectedValueOnce(err);
+   const { result } = render();
+   await act(async () => {
+     await result.current.handlePayment();
+   });
+   expect(toastAlert.error).toHaveBeenCalledWith(
+     "Your order could not be completed. Please review your cart and try again.",
+   );
+   expect(result.current.isLoading).toBe(false);
+ });
 
     it("shows server error toast for 500 response", async () => {
       backendInstance.post.mockRejectedValueOnce({
