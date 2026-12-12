@@ -92,6 +92,7 @@ export const API_ENDPOINTS = {
 
   ORDERS: {
     INITIALIZE: "/api/orders/initialize",
+    QUOTE: "/api/orders/quote",
   },
 
   PAYMENTS: {
