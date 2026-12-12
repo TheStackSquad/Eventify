@@ -46,7 +46,7 @@ $Ctx = @{ User = $null }
 $script:StepFailureReported = $false
 
 foreach ($file in 'error\error-helpers.ps1', 'matrix\helpers.ps1', 'matrix\setup.ps1', 'matrix\report.ps1',
-                  'suites\auth\auth-helpers.ps1', 'suites\auth\checks-account.ps1', 'suites\auth\checks-session.ps1', 'suites\auth\checks-lockout.ps1', 'suites\auth\checks-refresh.ps1', 'suites\auth\checks-session-life.ps1', 'suites\auth\checks-roles.ps1', 'suites\auth\checks-token-cleanup.ps1', 'suites\auth\checks-vendor-guard.ps1', 'suites\auth\checks-reset.ps1', 'suites\auth\checks-password-policy.ps1', 'suites\auth\checks-error-codes.ps1', 'suites\auth\hints-auth.ps1') {
+                  'suites\auth\auth-helpers.ps1', 'suites\auth\checks-account.ps1', 'suites\auth\checks-session.ps1', 'suites\auth\checks-lockout.ps1', 'suites\auth\checks-refresh.ps1', 'suites\auth\checks-session-life.ps1', 'suites\auth\checks-roles.ps1', 'suites\auth\checks-token-cleanup.ps1', 'suites\auth\checks-vendor-guard.ps1', 'suites\auth\checks-reset.ps1', 'suites\auth\checks-password-policy.ps1', 'suites\auth\checks-error-codes.ps1', 'suites\auth\checks-ratelimit.ps1', 'suites\auth\hints-auth.ps1') {
     $path = Join-Path $AuditDir $file
     if (-not (Test-Path -LiteralPath $path)) { Write-Host "Missing helper file: $path" -ForegroundColor Red; Remove-Item -Recurse -Force $Tmp -ErrorAction SilentlyContinue; exit 2 }
     . $path
@@ -82,6 +82,7 @@ try {
         Invoke-AuthGroup 'Password reset (AUTH-R)' { Test-AuthReset }
         Invoke-AuthGroup 'Password rules and the account lock (AUTH-A, AUTH-R)' { Test-AuthPasswordPolicy }
         Invoke-AuthGroup 'Stable error codes (AUTH-M)' { Test-AuthErrorCodes }
+        Invoke-AuthGroup 'Rate limits as a client sees them (AUTH-Q)' { Test-AuthRateLimits }
         Invoke-AuthGroup 'Edge: health and CORS (AUTH-E)' { Test-AuthEdge }
     }
 }
