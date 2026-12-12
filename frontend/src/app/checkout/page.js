@@ -1,4 +1,4 @@
-// frontend/src/app/checkout/page.
+// frontend/src/app/checkout/page.js
 
 "use client";
 
@@ -14,10 +14,8 @@ import OrderSummary from "@/components/checkoutUI/orderSummaryCard";
 import SecureCheckoutPanel from "@/components/checkoutUI/secureCheckoutPanel";
 import CheckoutSectionBoundary from "@/components/errorBoundary/checkoutSectionBoundary";
 
-import {
-  calculateCartTotals,
-  formatOrderMetadata,
-} from "./utils/calculateCartTotals";
+import { formatOrderMetadata } from "./utils/calculateCartTotals";
+import { useCartTotals } from "./utils/useCartTotals";
 
 const EMPTY_CUSTOMER = {
   firstName: "",
@@ -36,42 +34,30 @@ export default function CheckoutPage() {
   const [customerInfo, setCustomerInfo] = useState(EMPTY_CUSTOMER);
   const [isFormValid, setIsFormValid] = useState(false);
   const [initialUserData, setInitialUserData] = useState(null);
-  
-    useEffect(() => {
-      if (typeof window === "undefined") return;
-      try {
-        const raw = localStorage.getItem("userData");
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && typeof parsed === "object") {
-            setInitialUserData(parsed);
-          }
-        }
-      } catch (error) {
-        console.warn("Failed to read userData from localStorage:", error);
-      }
-    }, []);
-  
-  const cartTotals = useMemo(() => {
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
     try {
-    return calculateCartTotals(items);
-  } catch (error) {
-    console.error("Cart calculation error:", error);
-    return {
-      subtotal: 0,
-      finalTotal: 0,
-      finalTotalKobo: 0,
-      hasMixedTiers: false,
-      serviceCharge: 0,
-      serviceFee: 0,
-      vat: 0,
-      itemsBreakdown: [],
-      hasCalculationError: true,
-      calculationError:
-        `We couldn’t calculate your cart totals accurately. Please refresh or re-add your tickets.`,
-    };
-  }
-}, [items]);
+      const raw = localStorage.getItem("userData");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          setInitialUserData(parsed);
+        }
+      }
+    } catch (error) {
+      console.warn("Failed to read userData from localStorage:", error);
+    }
+  }, []);
+
+  // One source of totals: the server's quote when NEXT_PUBLIC_USE_QUOTE=1, otherwise the existing math.
+  const {
+    totals: cartTotals,
+    source: priceSource,
+    status: priceStatus,
+    canPay,
+    refetch: retryPrices,
+  } = useCartTotals(items);
 
   const handleCustomerInfoChange = useCallback(
     (info) => setCustomerInfo(info),
@@ -84,12 +70,17 @@ export default function CheckoutPage() {
 
   const paymentMetadata = useMemo(() => {
     try {
-      return formatOrderMetadata(cartTotals, customerInfo, items);
+      return {
+        ...formatOrderMetadata(cartTotals, customerInfo, items),
+        // The total the buyer is looking at; the server refuses the order if its own total differs.
+        expected_total_kobo:
+          priceSource === "quote" ? cartTotals.finalTotalKobo : null,
+      };
     } catch (error) {
       console.error("Metadata formatting error:", error);
       return null;
     }
-  }, [cartTotals, customerInfo, items]);
+  }, [cartTotals, customerInfo, items, priceSource]);
 
   if (itemCount === 0) {
     return (
@@ -121,12 +112,44 @@ export default function CheckoutPage() {
       {cartTotals.hasCalculationError && (
         <div
           role="alert"
-          className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-800"
+          className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-800"
         >
-          {cartTotals.calculationError ||
-            "There was a problem calculating your cart totals. Please review your cart."}
+          <span>
+            {cartTotals.calculationError ||
+              "There was a problem calculating your cart totals. Please review your cart."}
+          </span>
+          {priceSource === "quote" && (
+            <button
+              type="button"
+              onClick={() => retryPrices()}
+              className="rounded-lg bg-red-600 px-3 py-1.5 text-white hover:bg-red-700"
+            >
+              Try again
+            </button>
+          )}
         </div>
       )}
+
+      {cartTotals.hasUnavailable && (
+        <div
+          role="alert"
+          className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm font-medium text-amber-900"
+        >
+          Some tickets in your cart can no longer be bought. Please update your
+          cart.
+        </div>
+      )}
+
+      {priceSource === "quote" &&
+        (priceStatus === "loading" || priceStatus === "stale") && (
+          <p
+            role="status"
+            aria-live="polite"
+            className="mb-4 text-sm text-gray-500"
+          >
+            Confirming your prices…
+          </p>
+        )}
 
       <div className="grid gap-8 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
@@ -152,13 +175,14 @@ export default function CheckoutPage() {
           <CheckoutSectionBoundary section="Payment Gateway" minHeight="300px">
             <SecureCheckoutPanel
               customerInfo={customerInfo}
-              isFormValid={isFormValid}
+              isFormValid={isFormValid && canPay}
             >
               <PaystackCheckout
                 amountInKobo={cartTotals.finalTotalKobo}
                 email={customerInfo.email}
                 totalAmount={cartTotals.finalTotal}
                 metadata={paymentMetadata}
+                onNeedsFreshQuote={retryPrice}
               />
             </SecureCheckoutPanel>
           </CheckoutSectionBoundary>

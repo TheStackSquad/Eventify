@@ -20,6 +20,18 @@ import { useCart } from "@/context/cartContext";
 import { useRouter } from "next/navigation";
 
 // ── Mocks ────────────────────────────────────────────────────────────────────
+jest.mock("@/app/checkout/utils/useCartTotals", () => ({
+  useCartTotals: jest.fn(),
+}));
+
+jest.mock("@/utils/hooks/useQuote", () => ({
+  useQuote: () => ({
+    status: "ready",
+    totals: { subtotal: 0 },
+    errorMessage: null,
+    refetch: () => {},
+  }),
+}));
 
 jest.mock("@/context/cartContext", () => ({
   useCart: jest.fn(),

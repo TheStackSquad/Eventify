@@ -64,6 +64,7 @@ const PUBLIC_API_ROUTES = [
   "/api/vendors",
   "/api/v1/feedback",
   "/api/orders/initialize",
+  "/api/orders/quote",
   "/api/payments/verify",
   "/api/webhooks/paystack",
 ];
