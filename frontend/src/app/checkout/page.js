@@ -182,7 +182,7 @@ export default function CheckoutPage() {
                 email={customerInfo.email}
                 totalAmount={cartTotals.finalTotal}
                 metadata={paymentMetadata}
-                onNeedsFreshQuote={retryPrice}
+                onNeedsFreshQuote={retryPrices}
               />
             </SecureCheckoutPanel>
           </CheckoutSectionBoundary>
