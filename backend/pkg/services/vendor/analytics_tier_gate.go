@@ -73,6 +73,35 @@ func (s *vendorAnalyticsServiceImpl) buildFreeTierAnalytics(full *models.VendorA
 		},
 	}
 }
+// buildBasicTierAnalytics is what a Basic subscriber sees: real demand numbers (profile views and
+// inquiry totals), and the full review picture. Trends, performance scoring and rankings stay with Premium.
+// Basic used to fall into the default branch and got the Free view, so a paying vendor saw nothing extra.
+func (s *vendorAnalyticsServiceImpl) buildBasicTierAnalytics(full *models.VendorAnalyticsResponse) *models.VendorAnalyticsResponse {
+	return &models.VendorAnalyticsResponse{
+		VendorID:   full.VendorID,
+		VendorName: full.VendorName,
+		Category:   full.Category,
+		Overview:   full.Overview, // includes TotalViews and TotalInquiries
+		// Pending, Responded, Closed, ResponseRate and AverageResponseTime are placeholders today
+		// (always zero), and customer details stay with the inquiry itself. They join Basic when real.
+		Inquiries: models.VendorInquiries{
+			Total:        full.Inquiries.Total,
+			InquiryTrend: full.Inquiries.InquiryTrend,
+		},
+		Reviews: full.Reviews,
+		// Hide: Trends, Performance
+		Restrictions: &models.TierRestrictions{
+			Tier:    "basic",
+			Message: "Upgrade to Premium to unlock: public leaderboard placement, what moves your score, and how to pass the vendor ahead of you",
+			MissingFeatures: []string{
+				"Public category and location leaderboards",
+				"7-day and 30-day trends",
+				"Score factor breakdown",
+				"Gap to the vendor ahead of you",
+			},
+		},
+	}
+}
 
 func (s *vendorAnalyticsServiceImpl) buildPremiumTierAnalytics(full *models.VendorAnalyticsResponse) *models.VendorAnalyticsResponse {
 	premium := *full // Copy all data
