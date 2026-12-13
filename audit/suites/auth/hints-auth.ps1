@@ -63,6 +63,7 @@ $AuthHints = @{
     'AUTH-M6' = 'A customer on an admin route must answer ADMIN_ONLY.'
     'AUTH-M7' = 'A guard: success responses must never gain a code.'
     'AUTH-M8' = 'A guard: a code that a handler sets itself must be kept (VENDOR_PROFILE_REQUIRED).'
+    'AUTH-Q0' = 'The AUTH suite starts its main backend with SKIP_LOCALHOST_RATE_LIMIT=true so the limiter does not throttle the suite itself (the orchestrator sets it before Start-Backend). If many checks answer 429 and sessions have no cookies, the main backend was started without that variable.'
     'AUTH-Q1' = 'The credential routes sit behind AuthLimiter: a burst of 10, then one request per 10 seconds per client address. A run of wrong passwords from one address must be answered with 429 after about 10 attempts. If it is never refused, localhost is exempt in this copy: check GIN_MODE and SKIP_LOCALHOST_RATE_LIMIT.'
     'AUTH-Q2' = 'The 429 must carry the code RATE_LIMITED. Its message, "Rate limit exceeded. Please try again later.", is listed in backend/pkg/middleware/error_code_table.go.'
     'AUTH-Q3' = 'F400: without CLIENT_IP_HEADER no address header is believed. X-Forwarded-For and X-Real-IP must not give a fresh allowance.'
@@ -109,7 +110,7 @@ function Get-AuthClaims {
         @{ Text = 'Passwords need 8 characters to 72 bytes and may not be a very common one, at sign-up and at reset, and a refused password never uses up a reset token.'; Needs = @('AUTH-A8', 'AUTH-A9', 'AUTH-A10', 'AUTH-A11', 'AUTH-R16') }
         @{ Text = 'A successful password reset lifts the account lock.'; Needs = @('AUTH-R17') }
         @{ Text = 'Known error messages carry a stable code that the frontend turns into wording; codes set by a handler are kept and success responses are untouched.'; Needs = @('AUTH-M1', 'AUTH-M2', 'AUTH-M3', 'AUTH-M4', 'AUTH-M5', 'AUTH-M6', 'AUTH-M7', 'AUTH-M8') }
-        @{ Text = 'Password attempts are throttled per client address, a made-up address header or a claim to be localhost does not help, and the limiter does not get in the way of the calls the app makes all the time.'; Needs = @('AUTH-Q1', 'AUTH-Q2', 'AUTH-Q3', 'AUTH-Q4', 'AUTH-Q5', 'AUTH-Q6') }
+        @{ Text = 'Password attempts are throttled per client address, a made-up address header or a claim to be localhost does not help, and the limiter does not get in the way of the calls the app makes all the time.'; Needs = @('AUTH-Q0', 'AUTH-Q1', 'AUTH-Q2', 'AUTH-Q3', 'AUTH-Q4', 'AUTH-Q5', 'AUTH-Q6') }
         @{ Text = 'Only the named website origin receives CORS permission.'; Needs = @('AUTH-E2', 'AUTH-E3') }
     )
 }
