@@ -7,6 +7,10 @@ import {
 } from "./eventTime";
 
 const FORM_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** A ticket-tier id the SERVER issued. The form's own keys ("temp-123...", client-made UUIDs) are not. */
+export const isServerTierId = (id) => typeof id === "string" && UUID_PATTERN.test(id);
 
 // A form-shaped object has a plain date ("2027-01-16") AND a separate startTime.
 // Converting one of those a second time would corrupt the times (E12), so the
@@ -80,8 +84,11 @@ export const transformEventToFormData = (event) => {
  * Transforms Form/UI data into the JSON payload the Go Backend expects.
  * @param formData  the wizard's form state
  * @param imageUrl  the URL of an image uploaded during this submit; it wins over formData.eventImage (E7)
+ * @param options   { isUpdate } tier ids are sent only on an update and only when they are real server ids (E6):
+ *                  an id the server did not issue ("temp-..." or a client UUID) makes the whole update a 400, and on
+ *                  create the server assigns every id. A tier without an id is a NEW tier.
  */
-export function prepareEventPayload(formData, imageUrl) {
+export function prepareEventPayload(formData, imageUrl, { isUpdate = true } = {}) {
   const timeZone = isValidTimeZone(formData.timezone) ? formData.timezone : DEFAULT_TIME_ZONE;
 
   // Instants are built from the event's zone and carry an explicit offset (RFC 3339).
@@ -111,7 +118,7 @@ export function prepareEventPayload(formData, imageUrl) {
 
     // Ticket Mapping: Aligning with Go's TicketTier JSON tags
     tickets: (formData.tickets || []).map((ticket) => ({
-      id: ticket.id || undefined,
+      id: isUpdate && isServerTierId(ticket.id) ? ticket.id : undefined,
       tierName: ticket.tierName, // json:"tierName"
       description: ticket.description || "",
       price: Number(ticket.price), // float64

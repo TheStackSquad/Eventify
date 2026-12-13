@@ -94,6 +94,20 @@ describe("E7: the uploaded image reaches the payload", () => {
     expect(router.push).toHaveBeenCalledWith("/");
   });
 
+  it("E6: create sends no tier ids; update keeps real ids and drops form-only keys", async () => {
+    const REAL = "33333333-3333-4333-8333-333333333331";
+    const tiers = [
+      { id: REAL, tierName: "GA", price: 5000, quantity: 10 },
+      { id: "temp-1700000000000", tierName: "New", price: 7000, quantity: 5 },
+    ];
+    await submit(null, baseForm({ tickets: tiers }));
+    global.__createMutate.mock.calls[0][0].tickets.forEach((t) => expect(t.id).toBeUndefined());
+    await submit(EVENT_ID, baseForm({ tickets: tiers }), { eventImage: OLD_URL, tickets: [] });
+    const sent = global.__updateMutate.mock.calls[0][0].updates.tickets;
+    expect(sent[0].id).toBe(REAL);
+    expect(sent[1].id).toBeUndefined();
+  });
+
   it("create without a new file sends the form's own image and uploads nothing", async () => {
     await submit(null, baseForm());
     expect(global.__upload).not.toHaveBeenCalled();

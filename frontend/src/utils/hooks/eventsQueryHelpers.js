@@ -1,5 +1,3 @@
-// / frontend/src/utils/hooks/eventsQueryHelpers.js
-
 // frontend/src/utils/hooks/eventsQueryHelpers.js
 // Pure helpers for useEvents.js (kept apart so they can be unit-tested without React Query).
 import { transformEventToFormData } from "@/app/events/create-events/utils/eventTransformers";
@@ -38,3 +36,18 @@ export const isEventOwner = (event, user) => {
   const ownerId = event?.organizerId ?? event?.userId;
   return Boolean(ownerId && user?.id && String(ownerId) === String(user.id));
 };
+
+/**
+ * The edit page asks for the OWNER view. A 404 means "no such event or not yours" (the server answers 404 to non-owners
+ * so it never confirms an event exists), 403 means no access. Both read as one friendly message; the response is kept
+ * on the error so retry rules still see the status.
+ */
+export function friendlyOwnerEventError(error) {
+  const status = error?.response?.status;
+  if (status === 404 || status === 403) {
+    const friendly = new Error("This event could not be found, or you don't have access to it.");
+    friendly.response = error.response;
+    return friendly;
+  }
+  return error;
+}

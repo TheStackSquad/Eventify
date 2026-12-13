@@ -13,7 +13,6 @@ import (
 	"github.com/eventify/backend/pkg/utils"
 
 	"github.com/gin-gonic/gin"
-	"github.com/google/uuid"
 	"github.com/rs/zerolog/log"
 )
 
@@ -85,7 +84,8 @@ func (h *EventHandler) GetEventByID(c *gin.Context) {
 	
 	// 4. Verify ownership
 	if event.OrganizerID != organizerID {
-		c.JSON(http.StatusForbidden, gin.H{"message": "You don't have permission to access this event"})
+		// E2: a non-owner learns nothing about the event (contract: 404)
+		c.JSON(http.StatusNotFound, gin.H{"message": "Event not found"})
 		return
 	}
 	
@@ -95,8 +95,8 @@ func (h *EventHandler) GetEventByID(c *gin.Context) {
 
 func (h *EventHandler) UpdateEvent(c *gin.Context) {
 	// 1. Extract organizer ID
-	//organizerID, err := extractUserID(c)
-	organizerID, err := uuid.Parse("8379eaa2-0f99-4eda-a6f3-d783db819c6c")
+	// E2: the organizer is the logged-in user (this was a hardcoded id)
+	organizerID, err := extractUserID(c)
 	if err != nil {
 		c.JSON(http.StatusUnauthorized, gin.H{"message": "Authentication required"})
 		return

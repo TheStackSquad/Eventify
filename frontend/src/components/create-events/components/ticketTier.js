@@ -1,7 +1,14 @@
 // frontend/src/components/create-events/components/ticketTier.js
 
 import { createInputField } from "@/components/common/createInputFields";
+import { isTicketLocked } from "@/app/events/create-events/hooks/useLockFields";
 
+/**
+ * One ticket type in the event form.
+ * Once a ticket type has sales the SERVER refuses a new name or price (and refuses to remove it or to drop its
+ * quantity below what is sold), so those are locked here. The quantity (never below what is sold) and the
+ * description stay editable, because the server accepts both.
+ */
 export default function TicketTier({
   index,
   ticket,
@@ -9,7 +16,6 @@ export default function TicketTier({
   onChange,
   onRemove,
   showRemove,
-  isLocked = false, // Add lock status
 }) {
   if (!ticket) return null;
 
@@ -23,8 +29,9 @@ export default function TicketTier({
     }).format(price || 0);
   };
 
-  // Check if this specific ticket is locked
-  const ticketLocked = isLocked && (ticket.soldCount || 0) > 0;
+  // A tier the server already knows and that has sold at least one ticket.
+  const ticketLocked = isTicketLocked(ticket);
+  const soldCount = ticket.soldCount || 0;
 
   return (
     <div className="p-6 bg-gray-800 rounded-lg border border-gray-700 relative">
@@ -61,6 +68,7 @@ export default function TicketTier({
               className="w-3.5 h-3.5"
               fill="currentColor"
               viewBox="0 0 20 20"
+              aria-hidden="true"
             >
               <path
                 fillRule="evenodd"
@@ -68,7 +76,7 @@ export default function TicketTier({
                 clipRule="evenodd"
               />
             </svg>
-            {ticket.soldCount} sold
+            {soldCount} sold
           </span>
         )}
       </div>
@@ -116,7 +124,7 @@ export default function TicketTier({
             })}
           </div>
 
-          {/* Quantity Field */}
+          {/* Quantity Field: stays editable on a locked tier, never below what is sold */}
           <div>
             {createInputField({
               label: "Quantity",
@@ -133,30 +141,30 @@ export default function TicketTier({
               },
               placeholder: "100",
               description: ticketLocked
-                ? `${ticket.quantity - (ticket.soldCount || 0)} remaining`
+                ? `${soldCount} sold, ${Math.max(0, (ticket.quantity || 0) - soldCount)} remaining. You can raise the quantity, but not below ${soldCount}.`
                 : "Total tickets available",
               error: errors[`ticket_${index}_quantity`],
               required: true,
-              min: ticketLocked ? ticket.soldCount : "1",
-              disabled: ticketLocked,
+              min: ticketLocked ? soldCount : "1",
             })}
           </div>
         </div>
 
-        {/* Tier Description */}
+        {/* Tier Description: stays editable on a locked tier */}
         <div>
-          <label className="block text-sm font-medium text-gray-300 mb-2">
+          <label
+            htmlFor={`tierDescription_${index}`}
+            className="block text-sm font-medium text-gray-300 mb-2"
+          >
             Tier Description
           </label>
           <textarea
+            id={`tierDescription_${index}`}
             value={ticket.description || ""}
             onChange={(e) => onChange(index, "description", e.target.value)}
             rows={3}
             placeholder="What's included in this tier? (e.g., 'Includes early access, backstage pass, and VIP lounge')"
-            disabled={ticketLocked}
-            className={`w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white focus:ring-2 focus:ring-green-500 resize-none transition-colors ${
-              ticketLocked ? "opacity-60 cursor-not-allowed" : ""
-            }`}
+            className="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-lg text-white focus:ring-2 focus:ring-green-500 resize-none transition-colors"
           />
           {errors[`ticket_${index}_description`] && (
             <p className="text-red-400 text-sm mt-1">
@@ -172,6 +180,7 @@ export default function TicketTier({
               className="w-5 h-5 text-amber-400 flex-shrink-0 mt-0.5"
               fill="currentColor"
               viewBox="0 0 20 20"
+              aria-hidden="true"
             >
               <path
                 fillRule="evenodd"
@@ -180,9 +189,10 @@ export default function TicketTier({
               />
             </svg>
             <p className="text-xs text-amber-400">
-              This tier cannot be modified because {ticket.soldCount}{" "}
-              {ticket.soldCount === 1 ? "ticket has" : "tickets have"} already
-              been sold.
+              The name and price are locked because {soldCount}{" "}
+              {soldCount === 1 ? "ticket has" : "tickets have"} already been
+              sold, and this ticket type cannot be removed. You can still raise
+              the quantity or edit the description.
             </p>
           </div>
         )}

@@ -1,5 +1,3 @@
-// // frontend/src/__tests__/events/eventsQueryHelpers.test.js
-
 // frontend/src/__tests__/events/eventsQueryHelpers.test.js
 import {
   isRetryableError,
@@ -8,6 +6,7 @@ import {
   retryDelay,
   ensureTransformedData,
   isEventOwner,
+  friendlyOwnerEventError,
   RETRYABLE_STATUSES,
 } from "@/utils/hooks/eventsQueryHelpers";
 
@@ -95,5 +94,25 @@ describe("isEventOwner", () => {
     expect(isEventOwner({ organizerId: "u1" }, null)).toBe(false);
     expect(isEventOwner(null, { id: "u1" })).toBe(false);
     expect(isEventOwner({ organizerId: "u1" }, {})).toBe(false);
+  });
+});
+
+describe("friendlyOwnerEventError", () => {
+  it("turns a 404 or 403 into one plain message and keeps the response for the retry rules", () => {
+    [404, 403].forEach((status) => {
+      const original = { response: { status }, message: "Request failed with status code " + status };
+      const e = friendlyOwnerEventError(original);
+      expect(e.message).toBe("This event could not be found, or you don't have access to it.");
+      expect(e.response).toBe(original.response);
+      expect(shouldRetryQuery(0, e)).toBe(false);
+    });
+  });
+
+  it("leaves other errors untouched (a server error or a network failure is not 'not found')", () => {
+    const serverError = { response: { status: 500 }, message: "boom" };
+    const networkError2 = { code: "ERR_NETWORK", message: "Network Error" };
+    expect(friendlyOwnerEventError(serverError)).toBe(serverError);
+    expect(friendlyOwnerEventError(networkError2)).toBe(networkError2);
+    expect(friendlyOwnerEventError(undefined)).toBeUndefined();
   });
 });

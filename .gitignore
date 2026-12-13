@@ -21,6 +21,8 @@ frontend/out/
 frontend/build/
 .eslintignore
 
+frontend/public/seed/
+
 
 /e2e/.auth/
 /test-results/
