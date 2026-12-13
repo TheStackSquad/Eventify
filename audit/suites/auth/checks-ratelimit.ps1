@@ -67,6 +67,11 @@ function Skip-Q([string[]]$Ids, [string]$Why) {
 function Test-AuthRateLimits {
     $login = { @{ email = ('audit_auth_rl_' + [guid]::NewGuid().ToString('N').Substring(0, 10) + '@example.com'); password = 'Wrong-Password-1' } | ConvertTo-Json -Compress }
 
+    # AUTH-Q0: the main test backend must not throttle the suite's own calls (it exempts localhost). If this is red, the 429 answers
+    # elsewhere in the report are explained by it: the backend was started without SKIP_LOCALHOST_RATE_LIMIT=true.
+    $q0 = @(1..14 | ForEach-Object { (Invoke-AuthHttp -Method POST -Path '/auth/login' -Body (& $login)).Status })
+    Check 'AUTH-Q0' 'the main test backend does not throttle the suite (localhost is exempt there)' 'no 429 in 14 login attempts' ('statuses: ' + ($q0 -join ' ')) (@($q0 | Where-Object { $_ -eq 429 }).Count -eq 0)
+
     # copy A: no client-address header is trusted (a fresh limiter, so the first 10 attempts get through)
     $a = Start-QBackend 8082 ''
     if (-not $a.Ok) { Skip-Q @('AUTH-Q1', 'AUTH-Q2', 'AUTH-Q3', 'AUTH-Q4') $a.Why }
