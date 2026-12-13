@@ -97,7 +97,9 @@ export default function useEventSubmission(
         }
 
         // 4. Prepare API payload (the uploaded URL wins over the form's image: E7)
-        const finalPayload = prepareEventPayload(finalFormData, newImageUrl);
+        const finalPayload = prepareEventPayload(finalFormData, newImageUrl, {
+          isUpdate: !!eventId,
+        });
 
         // 5. Database Operation (Update vs Create)
         if (eventId) {

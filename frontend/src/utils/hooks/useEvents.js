@@ -15,6 +15,7 @@ import {
 } from "@/services/eventsApi";
 import {
   ensureTransformedData,
+  friendlyOwnerEventError,
   isEventOwner,
   retryDelay,
   shouldRetryMutation,
@@ -100,7 +101,13 @@ export function useOwnerEvent(eventId, options = {}) {
   return useQuery({
     queryKey: eventKeys.ownerDetail(eventId),
     queryFn: async () => {
-      const event = ensureTransformedData(await fetchOwnerEventByIdApi(eventId));
+      let response;
+      try {
+        response = await fetchOwnerEventByIdApi(eventId);
+      } catch (error) {
+        throw friendlyOwnerEventError(error);
+      }
+      const event = ensureTransformedData(response);
       if (!event) throw new Error("Event not found");
       return event;
     },

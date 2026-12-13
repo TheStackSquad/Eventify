@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "note": "Generated from prepareEventPayload after the M1-a time fix. Instants carry an explicit offset built from the event timezone, so this snapshot is the same in every browser zone. Built from code, not a live capture."
+    "note": "Generated from prepareEventPayload in CREATE mode ({ isUpdate: false }): instants carry an explicit offset built from the event timezone (same in every browser zone) and no tier ids are sent, the server assigns them. Built from code, not a live capture."
   },
   "payload": {
     "eventTitle": "Fixture Night Live",
@@ -22,14 +22,12 @@
     "tags": [],
     "tickets": [
       {
-        "id": "44444444-4444-4444-8444-444444444441",
         "tierName": "General Admission",
         "description": "",
         "price": 7500,
         "quantity": 100
       },
       {
-        "id": "temp-1700000000000",
         "tierName": "Free Entry",
         "description": "",
         "price": 0,
