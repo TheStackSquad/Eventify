@@ -26,7 +26,7 @@ const CartItemImage = ({ src, alt, width = 64, height = 64 }) => {
 };
 
 const formatPrice = (amount) => {
-  return `₦${amount.toLocaleString("en-NG")}`;
+  return `₦${Number(amount || 0).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 };
 
 export default function CartUI({

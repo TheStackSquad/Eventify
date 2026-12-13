@@ -49,8 +49,9 @@ func (h *AuthHandler) ResetPassword(c *gin.Context) {
 		return
 	}
 
-	if len([]byte(req.NewPassword)) > maxPasswordBytes {
-        c.JSON(http.StatusBadRequest, gin.H{"message": "Password is too long (72 bytes at most)."})
+	if code, msg, ok := checkPassword(req.NewPassword); !ok {
+        // checked before the token is used, so a refused password does not use up the link (F424)
+        c.JSON(http.StatusBadRequest, gin.H{"code": code, "message": msg})
         return
     }
 

@@ -49,6 +49,27 @@ $AuthHints = @{
     'AUTH-R13' = 'A successful reset queues a PASSWORD_CHANGED email so the owner notices a takeover.'
     'AUTH-R14' = 'The raw token must not stay in the outbox after the email is sent: a database trigger removes it when sent_at is set.'
     'AUTH-R15' = 'The token must not travel in a URL: GET /auth/verify-reset-token is removed, the verify route takes a POST body.'
+    'AUTH-A8' = 'F424: sign-up accepts passwords of 6 and 7 characters (binding min=6). The rule is at least 8 characters, checked with the shared password policy; answer 400 with code PASSWORD_TOO_SHORT.'
+    'AUTH-A9' = 'F424: very common passwords (the policy blocklist, matched whole and case-insensitively) must be refused with 400 PASSWORD_TOO_COMMON.'
+    'AUTH-A10' = 'A guard: a good password with symbols (including . and $) must still be accepted, so the policy is not too strict. There is no composition rule.'
+    'AUTH-A11' = 'A guard: exactly 72 bytes is the most bcrypt can use and must still be accepted.'
+    'AUTH-R16' = 'F424: the reset route needs the same password policy as sign-up, checked BEFORE the token is used, so a refused password does not use up the token.'
+    'AUTH-R17' = 'F425: login_attempts rows survive a password reset, so a locked account stays locked after a successful reset. Delete the account login_attempts rows in the same statement that consumes the token.'
+    'AUTH-M1' = 'Known error messages get a stable code from the ErrorCodes middleware (backend/pkg/middleware/error_codes.go); the frontend words its messages by code. A wrong password must answer INVALID_CREDENTIALS.'
+    'AUTH-M2' = 'A locked account must answer ACCOUNT_LOCKED (message: Account temporarily locked.).'
+    'AUTH-M3' = 'A duplicate sign-up must answer EMAIL_TAKEN.'
+    'AUTH-M4' = 'A request without a session must answer AUTH_REQUIRED.'
+    'AUTH-M5' = 'An invalid, expired or used reset token must answer RESET_LINK_INVALID.'
+    'AUTH-M6' = 'A customer on an admin route must answer ADMIN_ONLY.'
+    'AUTH-M7' = 'A guard: success responses must never gain a code.'
+    'AUTH-M8' = 'A guard: a code that a handler sets itself must be kept (VENDOR_PROFILE_REQUIRED).'
+    'AUTH-Q0' = 'The AUTH suite starts its main backend with SKIP_LOCALHOST_RATE_LIMIT=true so the limiter does not throttle the suite itself (the orchestrator sets it before Start-Backend). If many checks answer 429 and sessions have no cookies, the main backend was started without that variable.'
+    'AUTH-Q1' = 'The credential routes sit behind AuthLimiter: a burst of 10, then one request per 10 seconds per client address. A run of wrong passwords from one address must be answered with 429 after about 10 attempts. If it is never refused, localhost is exempt in this copy: check GIN_MODE and SKIP_LOCALHOST_RATE_LIMIT.'
+    'AUTH-Q2' = 'The 429 must carry the code RATE_LIMITED. Its message, "Rate limit exceeded. Please try again later.", is listed in backend/pkg/middleware/error_code_table.go.'
+    'AUTH-Q3' = 'F400: without CLIENT_IP_HEADER no address header is believed. X-Forwarded-For and X-Real-IP must not give a fresh allowance.'
+    'AUTH-Q4' = 'F400: a request must never switch the limiter off by claiming to be localhost. The exemption looks at the TCP peer address only.'
+    'AUTH-Q5' = 'F427: AuthLimiter covers the whole /auth group, including /auth/me, /auth/refresh and /auth/logout, which the app calls all the time, so a normal session gets refused after about 10 calls. Keep the strict limiter on the credential routes (sign-up, login, forgot-password, verify-reset-token, reset-password) and give the session routes the generous PublicLimiter.'
+    'AUTH-Q6' = 'F426: in production the client address comes from CLIENT_IP_HEADER (X-Real-IP behind Railway). With it set, each client has its own allowance. Without it every visitor shares one allowance, so production must set it.'
     'AUTH-C1' = 'Session cookies must be HttpOnly with SameSite; the CSRF cookie must stay readable by the page.'
     'AUTH-C2' = 'F414: Secure depends on COOKIE_SECURE (default off). Production must set it, and logout must clear cookies with the same flags.'
     'AUTH-C3' = 'Authenticated state-changing routes must demand the X-CSRF-Token header.'
@@ -86,6 +107,10 @@ function Get-AuthClaims {
         @{ Text = 'Resetting a password ends every old session, cannot be raced, and tells the owner by email.'; Needs = @('AUTH-R6', 'AUTH-R7', 'AUTH-R13') }
         @{ Text = 'The reset form cannot be used to find out which emails have accounts or to flood a mailbox.'; Needs = @('AUTH-R2', 'AUTH-R11') }
         @{ Text = 'An over-long password is refused cleanly before a reset token is used.'; Needs = @('AUTH-R12') }
+        @{ Text = 'Passwords need 8 characters to 72 bytes and may not be a very common one, at sign-up and at reset, and a refused password never uses up a reset token.'; Needs = @('AUTH-A8', 'AUTH-A9', 'AUTH-A10', 'AUTH-A11', 'AUTH-R16') }
+        @{ Text = 'A successful password reset lifts the account lock.'; Needs = @('AUTH-R17') }
+        @{ Text = 'Known error messages carry a stable code that the frontend turns into wording; codes set by a handler are kept and success responses are untouched.'; Needs = @('AUTH-M1', 'AUTH-M2', 'AUTH-M3', 'AUTH-M4', 'AUTH-M5', 'AUTH-M6', 'AUTH-M7', 'AUTH-M8') }
+        @{ Text = 'Password attempts are throttled per client address, a made-up address header or a claim to be localhost does not help, and the limiter does not get in the way of the calls the app makes all the time.'; Needs = @('AUTH-Q0', 'AUTH-Q1', 'AUTH-Q2', 'AUTH-Q3', 'AUTH-Q4', 'AUTH-Q5', 'AUTH-Q6') }
         @{ Text = 'Only the named website origin receives CORS permission.'; Needs = @('AUTH-E2', 'AUTH-E3') }
     )
 }

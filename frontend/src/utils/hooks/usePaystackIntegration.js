@@ -5,10 +5,25 @@ import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import { useCart } from "@/context/cartContext";
 import toastAlert from "@/components/common/toast/toastAlert";
 import backendInstance, { ENDPOINTS } from "@/axiosConfig/axios";
+import {
+  buildInitializePayload,
+  createIdempotencyKeeper,
+  initializeErrorMessage,
+  needsFreshQuote,
+  parseInitializeResponse,
+  payloadSignature,
+  shouldKeepKey,
+} from "@/utils/initializeOrder";
 
 export function usePaystackIntegration({
   email,
   metadata,
+  // The server's quoted total for this cart, in kobo. Sent so the server can refuse a different total.
+  expectedTotalKobo,
+  // False while prices are loading, stale or failed: the buyer must not pay an unconfirmed total.
+  canPay = true,
+  // Called after a PRICE_CHANGED or SOLD_OUT answer so the page can price the cart again.
+  onNeedsFreshQuote,
   // ✅ navigate is injectable for testability. Production callers omit it;
   // the default is identical to the original window.location.href assignment.
   navigate = (url) => {
@@ -23,10 +38,15 @@ export function usePaystackIntegration({
 
   const [isLoading, setIsLoading] = useState(false);
   const initRequestControllerRef = useRef(null);
+  // One Idempotency-Key per distinct order: retrying the same order cannot reserve its tickets twice.
+  const idempotencyRef = useRef(null);
+  if (idempotencyRef.current === null) {
+    idempotencyRef.current = createIdempotencyKeeper();
+  }
 
-  const isValidEmail = (email) => {
+  const isValidEmail = (value) => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-    return emailRegex.test(email?.trim() || "");
+    return emailRegex.test(value?.trim() || "");
   };
 
   const handlePayment = useCallback(async () => {
@@ -38,6 +58,12 @@ export function usePaystackIntegration({
       toastAlert.error("Your cart is empty.");
       return;
     }
+    if (!canPay) {
+      toastAlert.error(
+        "We're still confirming your prices. Please wait a moment.",
+      );
+      return;
+    }
 
     setIsLoading(true);
 
@@ -46,17 +72,19 @@ export function usePaystackIntegration({
     initRequestControllerRef.current = controller;
 
     try {
-      const payload = {
-        email: email.trim(),
-        firstName: String(metadata?.customer_info?.firstName || "").trim(),
-        lastName: String(metadata?.customer_info?.lastName || "").trim(),
-        phone: String(metadata?.customer_info?.phone || "").trim(),
-        items: items.map((item) => ({
-          eventId: item.eventId,
-          ticketTierId: item.tierId,
-          quantity: Number(item.quantity) || 1,
-        })),
-      };
+      const payload = buildInitializePayload({
+        customer: {
+          email,
+          firstName: metadata?.customer_info?.firstName,
+          lastName: metadata?.customer_info?.lastName,
+          phone: metadata?.customer_info?.phone,
+        },
+        items,
+        expectedTotalKobo,
+      });
+      const idempotencyKey = idempotencyRef.current.keyFor(
+        payloadSignature(payload),
+      );
 
       const response = await backendInstance.post(
         ENDPOINTS.ORDERS.INITIALIZE,
@@ -64,67 +92,59 @@ export function usePaystackIntegration({
         {
           signal: controller.signal,
           timeout: 30000,
+          headers: { "Idempotency-Key": idempotencyKey },
         },
       );
 
-      const result = response.data;
+      const outcome = parseInitializeResponse(response.data);
 
-      if (result.status === "success" && result.data?.authorization_url) {
-        console.log("Order initialized. Redirecting to Paystack...");
-
+      if (outcome.kind === "redirect") {
+        idempotencyRef.current.reset();
         try {
-          navigate(result.data.authorization_url);
+          navigate(outcome.url);
         } catch (redirectError) {
           console.error("Redirect failed:", redirectError);
           toastAlert.error("Please allow pop-ups to continue to payment.");
           const link = document.createElement("a");
-          link.href = result.data.authorization_url;
+          link.href = outcome.url;
           link.target = "_blank";
           link.click();
         }
-      } else {
-        throw new Error(
-          result.message || "Could not initialize payment session.",
-        );
+        return; // the page is leaving: keep the button busy until it does
       }
-    } catch (error) {
-      if (backendInstance.isCancel(error)) return;
 
-      // ✅ FIX: error.message can be undefined for Axios HTTP errors (4xx/5xx)
-      // that arrive as response errors rather than network-level errors.
-      // Without optional chaining, any non-network error crashes the handler
-      // before reaching the switch statement — the toast never fires and
-      // isLoading is never reset, permanently disabling the Pay button.
-      if (error.code === "ECONNABORTED" || error.message?.includes("timeout")) {
-        toastAlert.error("Payment initialization timed out. Please try again.");
-        setIsLoading(false);
+      if (outcome.kind === "free") {
+        // Nothing to pay: the order and its tickets already exist.
+        idempotencyRef.current.reset();
+        navigate(
+          `/checkout/confirmation?reference=${encodeURIComponent(outcome.reference ?? "")}`,
+        );
         return;
       }
 
-      const serverMessage = error.response?.data?.message;
+      throw new Error(outcome.message);
+    } catch (error) {
+      if (backendInstance.isCancel(error)) return;
 
-      switch (error.response?.status) {
-        case 409:
-          toastAlert.error(
-            "Some items just sold out! Please update your cart.",
-          );
-          break;
-        case 500:
-          toastAlert.error("Server error. Please try again in a moment.");
-          break;
-        default:
-          if (!navigator.onLine) {
-            toastAlert.error(
-              "No internet connection. Please check your network.",
-            );
-          } else {
-            toastAlert.error(serverMessage || "Payment failed to initialize.");
-          }
-      }
+      if (!shouldKeepKey(error)) idempotencyRef.current.reset();
+      if (needsFreshQuote(error)) onNeedsFreshQuote?.();
 
+      toastAlert.error(
+        initializeErrorMessage(error, {
+          online: typeof navigator === "undefined" || navigator.onLine,
+        }),
+      );
       setIsLoading(false);
     }
-  }, [email, items, metadata, navigate]);
+  }, [
+    email,
+    items,
+    metadata,
+    navigate,
+    canPay,
+    expectedTotalKobo,
+    onNeedsFreshQuote,
+  ]);
 
   useEffect(() => {
     return () => {
@@ -135,6 +155,6 @@ export function usePaystackIntegration({
   return {
     handlePayment,
     isLoading,
-    isReady: isValidEmail(email) && items?.length > 0,
+    isReady: isValidEmail(email) && items?.length > 0 && canPay,
   };
 }

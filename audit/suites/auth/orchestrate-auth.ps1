@@ -46,7 +46,7 @@ $Ctx = @{ User = $null }
 $script:StepFailureReported = $false
 
 foreach ($file in 'error\error-helpers.ps1', 'matrix\helpers.ps1', 'matrix\setup.ps1', 'matrix\report.ps1',
-                  'suites\auth\auth-helpers.ps1', 'suites\auth\checks-account.ps1', 'suites\auth\checks-session.ps1', 'suites\auth\checks-lockout.ps1', 'suites\auth\checks-refresh.ps1', 'suites\auth\checks-session-life.ps1', 'suites\auth\checks-roles.ps1', 'suites\auth\checks-token-cleanup.ps1', 'suites\auth\checks-vendor-guard.ps1', 'suites\auth\checks-reset.ps1', 'suites\auth\hints-auth.ps1') {
+                  'suites\auth\auth-helpers.ps1', 'suites\auth\checks-account.ps1', 'suites\auth\checks-session.ps1', 'suites\auth\checks-lockout.ps1', 'suites\auth\checks-refresh.ps1', 'suites\auth\checks-session-life.ps1', 'suites\auth\checks-roles.ps1', 'suites\auth\checks-token-cleanup.ps1', 'suites\auth\checks-vendor-guard.ps1', 'suites\auth\checks-reset.ps1', 'suites\auth\checks-password-policy.ps1', 'suites\auth\checks-error-codes.ps1', 'suites\auth\checks-ratelimit.ps1', 'suites\auth\hints-auth.ps1') {
     $path = Join-Path $AuditDir $file
     if (-not (Test-Path -LiteralPath $path)) { Write-Host "Missing helper file: $path" -ForegroundColor Red; Remove-Item -Recurse -Force $Tmp -ErrorAction SilentlyContinue; exit 2 }
     . $path
@@ -62,7 +62,7 @@ try {
     } -Solution 'Install the missing tool and open a new terminal.'
     Invoke-Step -Name 'Checking the auth tables exist' -Action { Confirm-AuthTables } -Solution 'Start the rig database and apply migrations: run-matrix.ps1 -Mode tunnel -Up'
     Invoke-Step -Name 'Removing the audit_auth accounts of earlier runs' -Action { Clear-AuthAccounts } -Solution 'AUDIT_DB_URL must point at the localhost rig database.'
-    Invoke-Step -Name "Building and starting the Go backend on port $Port" -Action { Start-Backend } -Solution 'Run go build in backend/. If the port is busy, stop the other backend (docker compose stop backend) or pass -ReuseBackend.'
+    Invoke-Step -Name "Building and starting the Go backend on port $Port" -Action { & { $env:SKIP_LOCALHOST_RATE_LIMIT = 'true'; $env:CLIENT_IP_HEADER = ''; $env:RATE_LIMIT_EXEMPT_CIDRS = ''; Start-Backend } } -Solution 'Run go build in backend/. If the port is busy, stop the other backend (docker compose stop backend) or pass -ReuseBackend.'
     Invoke-Step -Name 'Checking the backend answers' -Action { Test-AuthBackendUp } -Solution 'See the backend logs in the temp folder printed below.'
 
     if ($SetupOnly) { Write-Host "`nSetup OK. Run again without -SetupOnly." -ForegroundColor Green }
@@ -80,6 +80,9 @@ try {
         Invoke-AuthGroup 'Token clean-up (AUTH-T)' { Test-AuthTokenCleanup }
         Invoke-AuthGroup 'Vendor-only routes (AUTH-P)' { Test-AuthVendorGuard }
         Invoke-AuthGroup 'Password reset (AUTH-R)' { Test-AuthReset }
+        Invoke-AuthGroup 'Password rules and the account lock (AUTH-A, AUTH-R)' { Test-AuthPasswordPolicy }
+        Invoke-AuthGroup 'Stable error codes (AUTH-M)' { Test-AuthErrorCodes }
+        Invoke-AuthGroup 'Rate limits as a client sees them (AUTH-Q)' { Test-AuthRateLimits }
         Invoke-AuthGroup 'Edge: health and CORS (AUTH-E)' { Test-AuthEdge }
     }
 }

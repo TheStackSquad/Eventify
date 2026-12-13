@@ -3,8 +3,10 @@ package vendor
 
 import (
 	"net/http"
+	"database/sql"
 	"strconv"
 	"time"
+	"errors"
 
 	//"github.com/eventify/backend/pkg/models"
 	servicevendor "github.com/eventify/backend/pkg/services/vendor"
@@ -24,6 +26,12 @@ func NewVendorLeaderboardHandler(service servicevendor.VendorLeaderboardService)
 
 func (h *VendorLeaderboardHandler) GetVendorOfTheMonth(c *gin.Context) {
 	vendor, err := h.leaderboardService.GetVendorOfTheMonth(c.Request.Context())
+
+	if errors.Is(err, sql.ErrNoRows) {
+			// Nobody qualifies yet: that is an empty board, not a server error.
+			c.JSON(http.StatusOK, gin.H{"status": "success", "data": nil})
+			return
+		}
 	if err != nil {
 		log.Error().Err(err).Msg("❌ Leaderboard: Failed to get vendor of the month")
 		c.JSON(http.StatusInternalServerError, gin.H{"status": "error", "message": "Failed to retrieve vendor"})

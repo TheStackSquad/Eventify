@@ -290,6 +290,20 @@ img {
   }
 }
 
+/* The brand gradient for an accent word in a headline (home page: red to orange). */
+.text-brand-gradient {
+  background: linear-gradient(90deg, #dc2626 0%, #f97316 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fade-in-up {
+    animation: none;
+  }
+}
+
 @media print {
   nav,
   footer,

@@ -19,8 +19,8 @@ func (h *AuthHandler) Signup(c *gin.Context) {
         c.JSON(http.StatusBadRequest, gin.H{"message": "Invalid input details."})
         return
     }
-    if len([]byte(in.Password)) > maxPasswordBytes {
-        c.JSON(http.StatusBadRequest, gin.H{"message": "Password is too long (72 bytes at most)."})
+    if code, msg, ok := checkPassword(in.Password); !ok {
+        c.JSON(http.StatusBadRequest, gin.H{"code": code, "message": msg})
         return
     }
     user := models.User{Name: in.Name, Email: in.Email, Password: in.Password}

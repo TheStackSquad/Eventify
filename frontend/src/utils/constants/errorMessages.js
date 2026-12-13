@@ -1,4 +1,5 @@
 // frontend/src/utils/constants/errorMessages.js
+import { parseVoiced } from "@/utils/messages";
 
 export const ERROR_MESSAGES = {
   AUTH: {
@@ -226,6 +227,10 @@ const USER_FRIENDLY_MESSAGES = {
 };
 
 export function parseError(error) {
+  // A backend code, a timeout or a dropped connection is worded by the central catalogue (src/utils/messages).
+  const voiced = parseVoiced(error);
+  if (voiced) return voiced;
+
   // Extract error message from various possible locations
   const errorMessage = 
     error?.response?.data?.error ||

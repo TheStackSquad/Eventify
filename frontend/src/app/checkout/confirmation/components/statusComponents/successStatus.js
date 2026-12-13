@@ -1,9 +1,24 @@
-// frontend/src/app/checkout/confirmation/components/StatusComponents/SuccessStatus.js
+// frontend/src/app/checkout/confirmation/components/statusComponents/successStatus.js
 
+import { useEffect } from "react";
 import { CheckCircle, Download } from "lucide-react";
 import Link from "next/link";
+import { clearDraft } from "@/utils/hooks/useFormPersistence";
+import {
+  CHECKOUT_CUSTOMER_DRAFT_KEY,
+  CHECKOUT_DRAFT_DISMISSED_KEY,
+} from "@/utils/constants/globalConstants";
 
 export function SuccessStatus({ paymentData, trxref, formatCurrency }) {
+  // A paid order no longer needs the saved checkout details: remove them from this device.
+  useEffect(() => {
+    clearDraft(CHECKOUT_CUSTOMER_DRAFT_KEY);
+    try {
+      sessionStorage.removeItem(CHECKOUT_DRAFT_DISMISSED_KEY);
+    } catch {
+      // storage is unavailable (private mode): nothing to clear
+    }
+  }, []);
 
   // ✅ FIX: Handle the actual data structure from backend
   const amountPaid = paymentData?.amountPaid || paymentData?.finalTotal || 0;

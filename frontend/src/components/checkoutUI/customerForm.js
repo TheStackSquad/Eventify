@@ -4,7 +4,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { User, Mail, Phone } from "lucide-react";
-import { useFormPersistence } from "@/utils/hooks/useFormPersistence";
+import { useFormPersistence, readDraft } from "@/utils/hooks/useFormPersistence";
 import { validateCustomerInfo } from "@/utils/validate/customerValidate";
 import {
   CHECKOUT_CUSTOMER_DRAFT_KEY as STORAGE_KEY,
@@ -61,10 +61,10 @@ export default function CustomerForm({
     if (dismissed) return seededForm;
 
     // Try to load saved draft
-    const saved = sessionStorage.getItem(STORAGE_KEY);
+    const saved = readDraft(STORAGE_KEY);
     if (saved) {
       try {
-        const parsed = JSON.parse(saved);
+        const parsed = saved;
         // Only show banner if draft has meaningful data
         const hasData = Object.values(parsed).some(
           (val) => val && val !== "Nigeria",
@@ -148,9 +148,9 @@ export default function CustomerForm({
     if (typeof window === "undefined") return;
 
     try {
-      const saved = sessionStorage.getItem(STORAGE_KEY);
+      const saved = readDraft(STORAGE_KEY);
       if (saved) {
-        const parsed = JSON.parse(saved);
+        const parsed = saved;
         setFormData(parsed);
         setShowDraftBanner(false);
         setHasSavedDraft(false);

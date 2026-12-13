@@ -4,7 +4,7 @@ Status "Confirmed" means a check in this suite failed against the code on 2026-1
 
 | ID | Sev | Status | Finding | Check |
 |---|---|---|---|---|
-| F400 | High | Suspected | Rate limits on sign-up and login can be bypassed: the limiter key includes the source port, and a client-set header skips it for "localhost" | rig mode |
+| F400 | High | Fixed (client address and limiter hardening by another pull request; checked from outside by AUTH-Q1 to Q4 and Q6) | Rate limits on sign-up and login can be bypassed: the limiter key includes the source port, and a client-set header skips it for "localhost" | rig mode |
 | F401 | Med | Fixed | An unknown email gets its answer faster than a known one (no password hashing happens) | AUTH-L4 |
 | F402 | Med | Suspected | Anyone can lock a victim's account for 10 minutes with 5 wrong passwords | AUTH-K |
 | F403 | Med | Fixed | login_attempts.last_attempt_at has no time zone; behaviour under a Lagos-time server to be tested | AUTH-S3, AUTH-K |
@@ -28,5 +28,10 @@ Status "Confirmed" means a check in this suite failed against the code on 2026-1
 | F421 | Med | Fixed | Two simultaneous resets with one token can both succeed | AUTH-R |
 | F422 | Med | Fixed | refresh_tokens.parent_id is ON DELETE CASCADE: deleting an expired root token deletes its live descendants and logs the user out | AUTH-T15 |
 | F423 | Med | Fixed | A signed-in customer without a vendor profile that calls a vendor-only route (subscription initiate) triggers a nil-pointer panic in ExtractVendorID (middleware/context_helpers.go) and gets a 500 instead of 403 | AUTH-P6 |
-| F424 | Low | Decision needed | Passwords need only 6 characters at sign-up and reset and are not checked against lists of common passwords | AUTH-A |
-| F425 | Low | Decision needed | A locked account stays locked for its 10 minutes even after a successful password reset, so a user who forgot the password and failed a few times cannot log in with the new one right away | AUTH-R |
+| F424 | Low | Fixed (decided 2026-12-06: at least 8 characters, at most 72 bytes, common-password blocklist) | Passwords need only 6 characters at sign-up and reset and are not checked against lists of common passwords | AUTH-A |
+| F425 | Low | Fixed (decided 2026-12-06: a successful reset clears the lock) | A locked account stays locked for its 10 minutes even after a successful password reset, so a user who forgot the password and failed a few times cannot log in with the new one right away | AUTH-R |
+| F426 | Med | Open (deployment) | In production the client address is trusted only from the header named in CLIENT_IP_HEADER (X-Real-IP behind Railway); when it is not set, every visitor shares one rate-limit allowance and a few requests lock the whole site. AUTH-Q6 shows the configuration works; production must set it | AUTH-Q6 |
+| F427 | Med | Fixed | The strict AuthLimiter (burst 10, then one request per 10 seconds per address) covers the whole /auth group, including /auth/me, /auth/refresh and /auth/logout, which the app calls all the time; on a shared carrier address people would see errors or be logged out, and localhost is exempt so nobody notices in development | AUTH-Q5 |
+| F428 | Low | Suspected | The server starts in release mode without CLIENT_IP_HEADER and says nothing | AUTH-Q6 |
+| F429 | Med | Fixed | The axios interceptor treated a 401 from the reset-link and forgot-password calls as an expired session, so an expired or used link showed the wrong screen. Fixed in pull request 85 | AUTH-FE |
+| F430 | Low | Fixed | The AUTH suite relied on the shell having SKIP_LOCALHOST_RATE_LIMIT set, so in a fresh shell the main test backend throttled the suite own calls: logins answered 429, sessions had no cookies, AUTH-K2 read 99999 and a group crashed (the report of 12 December 07:50). The orchestrator now sets it itself | AUTH-Q0 |

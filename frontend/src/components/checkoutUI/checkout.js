@@ -51,10 +51,20 @@ class PaymentErrorBoundary extends Component {
   }
 }
 
-function PaystackCheckoutContent({ email, totalAmount, metadata }) {
+function PaystackCheckoutContent({
+  email,
+  totalAmount,
+  metadata,
+  canPay = true,
+  expectedTotalKobo,
+  onNeedsFreshQuote,
+}) {
   const { handlePayment, isLoading, isReady } = usePaystackIntegration({
     email,
     metadata,
+    canPay,
+    expectedTotalKobo,
+    onNeedsFreshQuote,
   });
   const disabled = isLoading || !isReady;
 
@@ -85,7 +95,7 @@ function PaystackCheckoutContent({ email, totalAmount, metadata }) {
         ) : !isReady ? (
           <>
             <Loader2 size={18} className="mr-2 animate-spin" />
-            Getting payment ready…
+            {canPay ? "Getting payment ready…" : "Confirming prices…"}
           </>
         ) : (
           <>
