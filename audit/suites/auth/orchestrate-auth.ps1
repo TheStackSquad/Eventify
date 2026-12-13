@@ -62,7 +62,7 @@ try {
     } -Solution 'Install the missing tool and open a new terminal.'
     Invoke-Step -Name 'Checking the auth tables exist' -Action { Confirm-AuthTables } -Solution 'Start the rig database and apply migrations: run-matrix.ps1 -Mode tunnel -Up'
     Invoke-Step -Name 'Removing the audit_auth accounts of earlier runs' -Action { Clear-AuthAccounts } -Solution 'AUDIT_DB_URL must point at the localhost rig database.'
-    Invoke-Step -Name "Building and starting the Go backend on port $Port" -Action { Start-Backend } -Solution 'Run go build in backend/. If the port is busy, stop the other backend (docker compose stop backend) or pass -ReuseBackend.'
+    Invoke-Step -Name "Building and starting the Go backend on port $Port" -Action { & { $env:SKIP_LOCALHOST_RATE_LIMIT = 'true'; $env:CLIENT_IP_HEADER = ''; $env:RATE_LIMIT_EXEMPT_CIDRS = ''; Start-Backend } } -Solution 'Run go build in backend/. If the port is busy, stop the other backend (docker compose stop backend) or pass -ReuseBackend.'
     Invoke-Step -Name 'Checking the backend answers' -Action { Test-AuthBackendUp } -Solution 'See the backend logs in the temp folder printed below.'
 
     if ($SetupOnly) { Write-Host "`nSetup OK. Run again without -SetupOnly." -ForegroundColor Green }
