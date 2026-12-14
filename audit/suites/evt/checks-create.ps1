@@ -39,8 +39,8 @@ function Test-EvtCreate($Ctx) {
     $null = Test-EvtRejected 'EVT-C2.2' 'a missing description is rejected' $a (New-EvtBody -Over @{ eventDescription = '' })
     $null = Test-EvtRejected 'EVT-C2.3' 'an unknown event type is rejected' $a (New-EvtBody -Over @{ eventType = 'hybrid' })
     $null = Test-EvtRejected 'EVT-C2.4' 'an event with no ticket tiers is rejected' $a (New-EvtBody -Tiers @())
-    $null = Test-EvtRejected 'EVT-C2.5' 'a tier with no name is rejected' $a (New-EvtBody -Tiers @((New-EvtTier '' 5000 10)))
-    $null = Test-EvtRejected 'EVT-C2.6' 'a tier with quantity 0 is rejected' $a (New-EvtBody -Tiers @((New-EvtTier 'Zero' 5000 0)))
+    $null = Test-EvtRejected 'EVT-C2.5' 'a tier with no name is rejected' $a (New-EvtBody -Tiers @((New-EvtTier '' 5000 10))) 'M1' 'EV-N5'
+    $null = Test-EvtRejected 'EVT-C2.6' 'a tier with quantity 0 is rejected' $a (New-EvtBody -Tiers @((New-EvtTier 'Zero' 5000 0))) 'M1' 'EV-N6'
     $null = Test-EvtRejected 'EVT-C2.7' 'a tier with a negative price is rejected' $a (New-EvtBody -Tiers @((New-EvtTier 'Negative' -5 10)))
     $rPast = Test-EvtRejected 'EVT-C2.8' 'a start date in the past is a 4xx, not a 500' $a (New-EvtBody -Over @{ startDate = (Get-EvtInstant -2 18); endDate = (Get-EvtInstant -1 1) }) 'M1' 'D3'
     $null = Test-EvtRejected 'EVT-C2.9' 'an end date before the start date is a 4xx, not a 500' $a (New-EvtBody -Over @{ startDate = (Get-EvtInstant 30 18); endDate = (Get-EvtInstant 29 18) }) 'M1' 'D3'
@@ -106,7 +106,7 @@ function Test-EvtCreate($Ctx) {
     $eleven = @(); for ($i = 1; $i -le 11; $i++) { $eleven += , (New-EvtTier "Tier $i" 5000 10) }
     $null = Test-EvtRejected 'EVT-C9.5' 'more than 10 tiers are rejected' $a (New-EvtBody -Tiers $eleven) 'M2' 'EV-N4'
     $null = Test-EvtRejected 'EVT-C9.6' 'a tier quantity above 30,000 is rejected' $a (New-EvtBody -Tiers @((New-EvtTier 'Huge' 5000 30001))) 'M2' 'EV-N4'
-    $null = Test-EvtRejected 'EVT-C9.7' 'a price above the column limit (30,000,000 naira) is rejected, not a 500' $a (New-EvtBody -Tiers @((New-EvtTier 'Costly' 30000000 10))) 'M2' 'D5'
+    $null = Test-EvtRejected 'EVT-C9.7' 'a price above the N5,000,000 maximum (30,000,000 naira) is rejected' $a (New-EvtBody -Tiers @((New-EvtTier 'Costly' 30000000 10))) 'M2' 'EV-N4'
     $null = Test-EvtRejected 'EVT-C9.8' 'more than 10 tags are rejected' $a (New-EvtBody -Over @{ tags = @(1..11 | ForEach-Object { "t$_" }) }) 'M2' 'EV-N4'
     $null = Test-EvtRejected 'EVT-C9.9' 'a description over 5000 characters is rejected' $a (New-EvtBody -Over @{ eventDescription = ('d' * 5001) }) 'M2' 'D5'
     $null = Test-EvtRejected 'EVT-C9.10' 'an event longer than 90 days is rejected' $a (New-EvtBody -Over @{ startDate = (Get-EvtInstant 30 18); endDate = (Get-EvtInstant 121 18) }) 'M2' 'EV-N4'

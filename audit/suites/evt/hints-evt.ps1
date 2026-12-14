@@ -9,6 +9,8 @@ $script:EvtHints = @{
     'EVT-C11.2' = 'The 500 body returns err.Error() under "error". Return only code, message and requestId (contract section 1).'
     'EVT-C7.1' = 'D1: int64(price * 100) truncates a float (19.99 becomes 1998). The contract sends integer kobo.'
     'EVT-C8.1' = 'E5: binding "required" on a float64 price rejects 0, so a free tier cannot be created. Ships with the free-order path (M2).'
+    'EVT-C2.5' = 'EV-N5: tierName has no required rule, so an empty name creates a nameless tier. Add required, 1 to 100 characters (M1 validation pass).'
+    'EVT-C2.6' = 'EV-N6: quantity 0 reaches the database and trips the capacity CHECK, which comes back as a 500. Reject it in the handler with a 400 (M1 validation pass).'
     'EVT-C6.1' = 'D4: the slug comes from the title and is unique, so a second event with the same title fails the insert. Slug = title + random suffix (M2).'
 }
 $script:EvtFamilyHints = @{

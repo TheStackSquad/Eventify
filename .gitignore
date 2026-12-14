@@ -69,3 +69,6 @@ audit/config/audit.env
 audit/results/raw/
 
 audit/results/.run.lock
+
+/evt-*.zip
+/evt-0*/
