@@ -72,3 +72,5 @@ audit/results/.run.lock
 
 /evt-*.zip
 /evt-0*/
+
+/evt-*/
