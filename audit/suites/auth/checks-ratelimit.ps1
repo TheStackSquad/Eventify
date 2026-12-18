@@ -27,22 +27,23 @@ function Invoke-QHttp {
     [pscustomobject]@{ Status = $status; Body = $text; Json = $json }
 }
 
-function Start-QBackend([int]$Port, [string]$ClientIpHeader = '') {
+function Start-QBackend([int]$Port, [string]$ClientIpHeader = '', [string]$ProxySecret = '') {
     $exe = Join-Path $Tmp 'eventify-backend.exe'
     if (-not (Test-Path -LiteralPath $exe)) { return [pscustomobject]@{ Ok = $false; Why = 'the backend build was not found where the suite puts it'; Proc = $null } }
     if (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue) { return [pscustomobject]@{ Ok = $false; Why = "port $Port is busy"; Proc = $null } }
     $workDir = $BackendDir
     if (-not $workDir) { $workDir = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..\backend')).Path }
-    $names = 'PORT', 'GIN_MODE', 'SKIP_LOCALHOST_RATE_LIMIT', 'RATE_LIMIT_EXEMPT_CIDRS', 'CLIENT_IP_HEADER'
+    $names = 'PORT', 'GIN_MODE', 'SKIP_LOCALHOST_RATE_LIMIT', 'RATE_LIMIT_EXEMPT_CIDRS', 'CLIENT_IP_HEADER', 'PROXY_SHARED_SECRET'
     $saved = @{}
     foreach ($n in $names) { $saved[$n] = [Environment]::GetEnvironmentVariable($n) }
     $p = $null
     try {
         [Environment]::SetEnvironmentVariable('PORT', "$Port")
-        [Environment]::SetEnvironmentVariable('GIN_MODE', $null)
+        [Environment]::SetEnvironmentVariable('GIN_MODE', 'release')   # not debug: a .env that says debug would exempt localhost once the .env is honoured (F431)
         [Environment]::SetEnvironmentVariable('SKIP_LOCALHOST_RATE_LIMIT', 'false')
         [Environment]::SetEnvironmentVariable('RATE_LIMIT_EXEMPT_CIDRS', $null)
         if ($ClientIpHeader) { [Environment]::SetEnvironmentVariable('CLIENT_IP_HEADER', $ClientIpHeader) } else { [Environment]::SetEnvironmentVariable('CLIENT_IP_HEADER', $null) }
+        if ($ProxySecret) { [Environment]::SetEnvironmentVariable('PROXY_SHARED_SECRET', $ProxySecret) } else { [Environment]::SetEnvironmentVariable('PROXY_SHARED_SECRET', $null) }
         $p = Start-Process -FilePath $exe -WorkingDirectory $workDir -PassThru -WindowStyle Hidden `
             -RedirectStandardOutput (Join-Path $Tmp "q-backend-$Port.out.log") -RedirectStandardError (Join-Path $Tmp "q-backend-$Port.err.log")
     }
@@ -118,6 +119,26 @@ function Test-AuthRateLimits {
             Check 'AUTH-Q5' 'the calls the app makes all the time (/auth/me) are not throttled like password attempts' '30 of 30 answered 200' ("login $($li.Status); /auth/me: $ok200 answered 200, $limited answered 429") (($li.Status -eq 200) -and ($ok200 -eq 30))
         }
         finally { Stop-QBackend $b }
+    }
+
+    # copy D: behind the site proxy. The client address is believed only together with the shared secret (GuardClientIPHeader).
+    $proxySecret = [guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N')
+    $d = Start-QBackend 8085 'X-Bandhit-Client-IP' $proxySecret
+    if (-not $d.Ok) { Skip-Q @('AUTH-Q7', 'AUTH-Q8') $d.Why }
+    else {
+        try {
+            $baseD = 'http://localhost:8085'
+            $claimed = @(1..13 | ForEach-Object { (Invoke-QHttp -Base $baseD -Method POST -Path '/auth/login' -Body (& $login) -Headers @{ 'X-Bandhit-Client-IP' = "198.51.100.$_" }).Status })
+            $refusedD = @($claimed | Where-Object { $_ -eq 429 }).Count
+            Check 'AUTH-Q7' 'a request that claims a client address without the shared secret gets no allowance of its own' 'the claims share one allowance: at least 1 of 13 is refused' ('statuses: ' + ($claimed -join ' ')) ($refusedD -ge 1)
+
+            $signed = @{ 'X-Proxy-Secret' = $proxySecret; 'X-Bandhit-Client-IP' = '203.0.113.50' }
+            $burst = @(1..13 | ForEach-Object { (Invoke-QHttp -Base $baseD -Method POST -Path '/auth/login' -Body (& $login) -Headers $signed).Status })
+            $other = (Invoke-QHttp -Base $baseD -Method POST -Path '/auth/login' -Body (& $login) -Headers @{ 'X-Proxy-Secret' = $proxySecret; 'X-Bandhit-Client-IP' = '203.0.113.51' }).Status
+            $again = (Invoke-QHttp -Base $baseD -Method POST -Path '/auth/login' -Body (& $login) -Headers $signed).Status
+            Check 'AUTH-Q8' 'with the shared secret each forwarded client has its own allowance' 'client .50 is refused after its burst, client .51 is not' ('client .50: ' + ($burst -join ' ') + "; client .51: $other; client .50 again: $again") ((@($burst | Where-Object { $_ -eq 429 }).Count -ge 1) -and ($other -ne 429) -and ($again -eq 429))
+        }
+        finally { Stop-QBackend $d }
     }
 
     # copy C: production setting, the client address comes from the header the edge sets
