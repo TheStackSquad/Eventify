@@ -122,8 +122,10 @@ function Test-EvtCreate($Ctx) {
 
     # ---------------------------------------------------------------- C11 the error envelope
     $j = $rMissingTitle.Json
-    $envOk = ((Get-Prop $j 'status') -eq 'error') -and [bool](Get-Prop $j 'code') -and [bool](Get-Prop $j 'message') -and [bool](Get-Prop $j 'requestId') -and ($null -ne (Get-Prop $j 'fields'))
-    Check-EvtGap 'EVT-C11.1' 'an error body has status, code, message, fields and requestId' 'all five' (([string]$rMissingTitle.Body).Substring(0, [math]::Min(120, ([string]$rMissingTitle.Body).Length))) $envOk 'M2' 'contract section 1'
+    $envOk = [bool](Get-Prop $j 'code') -and [bool](Get-Prop $j 'message') -and [bool](Get-Prop $j 'requestId') -and ($null -ne (Get-Prop $j 'errors'))
+    Check-EvtGap 'EVT-C11.1' 'an error body has code, message, errors (field problems) and requestId' 'all four' (([string]$rMissingTitle.Body).Substring(0, [math]::Min(120, ([string]$rMissingTitle.Body).Length))) $envOk 'M2' 'contract section 1'
+    $errKeys = @(); $ev = Get-Prop $j 'errors'; if ($ev) { $errKeys = @($ev.PSObject.Properties.Name) }
+    Check-EvtGap 'EVT-C11.3' 'the keys of errors are JSON paths (eventTitle), not Go field names (EventTitle)' 'eventTitle' (($errKeys -join ',')) ($errKeys -ccontains 'eventTitle') 'M2' 'contract section 1'
     $hasErr = ($null -ne (Get-Prop $rPast.Json 'error'))
     Check-EvtGap 'EVT-C11.2' 'an error body never carries the internal error text' 'no "error" field' $(if ($hasErr) { "error: $(Get-Prop $rPast.Json 'error')" } else { 'clean' }) (-not $hasErr) 'M1' 'D3'
 
