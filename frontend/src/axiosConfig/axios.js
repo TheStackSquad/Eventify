@@ -3,8 +3,15 @@ import axios from "axios";
 import { API_ENDPOINTS } from "@/utils/constants/globalConstants";
 import { createResponseInterceptor } from "./interceptorService";
 import { setBackendInstanceRef } from "./tokenService";
+import { resolveApiBaseUrl } from "./baseUrl";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8081";
+// In the browser, calls go to the site's own proxy path (such as /backend) when NEXT_PUBLIC_API_PROXY_PATH is set; see docs/ENVIRONMENTS.md.
+// On the server, and when no proxy path is set, they go straight to the API.
+const API_BASE_URL = resolveApiBaseUrl({
+  proxyPath: process.env.NEXT_PUBLIC_API_PROXY_PATH,
+  apiUrl: process.env.NEXT_PUBLIC_API_URL,
+  isBrowser: typeof window !== "undefined",
+});
 const IS_DEV = process.env.NODE_ENV === "development";
 
 if (IS_DEV) console.log("Axios Base URL:", API_BASE_URL);
