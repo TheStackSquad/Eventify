@@ -22,6 +22,7 @@ func ConfigureProxyAndLimits(engine *gin.Engine) {
     utils.ReloadRateLimitConfig()
     ConfigureClientIP(engine)
     warnIfClientIPUnset(gin.Mode(), strings.TrimSpace(os.Getenv("CLIENT_IP_HEADER")))
+    logCookieStartupWarnings(gin.Mode()) // COOKIE_SECURE and COOKIE_DOMAIN checks (F414)
     engine.Use(GuardClientIPHeader())
 }
 

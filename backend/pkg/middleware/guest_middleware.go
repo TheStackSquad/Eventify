@@ -13,6 +13,7 @@ import (
 func GuestMiddleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		isProd := os.Getenv("NODE_ENV") == "production"
+        cookies := CookieSettings()
 
 		// 1. Check if guest_id already exists (from cookie)
 		if existingID, err := c.Cookie("guest_id"); err == nil {
@@ -36,13 +37,14 @@ func GuestMiddleware() gin.HandlerFunc {
 		guestID := uuid.New().String()
 
 		// 4. Set Cookie
-		c.SetCookie(
-			"guest_id",
+		c.SetSameSite(cookies.SameSite)
+        c.SetCookie(
+            "guest_id",
 			guestID,
 			3600*24*365, // 1 year
 			"/",
-			"",
-			isProd, // Secure: true in prod
+            cookies.Domain,
+            isProd || cookies.Secure, // Secure in production mode, and wherever COOKIE_SECURE says so
 			true,
 		)
 
