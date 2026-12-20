@@ -3,9 +3,8 @@
 package auth
 
 import (
-	"net/http"
-	"os"
-	"time"
+	    "net/http"
+    "time"
 
 	"github.com/eventify/backend/pkg/middleware"
 	serviceauth "github.com/eventify/backend/pkg/services/auth"
@@ -50,26 +49,12 @@ const (
 	ResetTokenExpiry = 15 * time.Minute
 )
 
-func getCookieDomain() string {
-	domain := os.Getenv("COOKIE_DOMAIN")
-	if domain == "" || domain == "localhost" {
-		return ""
-	}
-	return domain
-}
+func getCookieDomain() string { return middleware.CookieSettings().Domain }
 
-func getCookieSameSite() http.SameSite {
-	switch os.Getenv("COOKIE_SAMESITE") {
-	case "strict":
-		return http.SameSiteStrictMode
-	case "none":
-		return http.SameSiteNoneMode
-	case "lax":
-		return http.SameSiteLaxMode
-	default:
-		return http.SameSiteLaxMode
-	}
-}
+func getCookieSameSite() http.SameSite { return middleware.CookieSettings().SameSite }
+
+// getCookieSecure is the Secure flag for every cookie this package sets or clears (COOKIE_SECURE; always true for SameSite=None).
+func getCookieSecure() bool { return middleware.CookieSettings().Secure }
 
 // setAuthCookies writes the access + refresh token cookies and generates a CSRF token.
 //
@@ -88,14 +73,8 @@ func getCookieSameSite() http.SameSite {
 // The access token cookie is always 24h — it is refreshed silently by the
 // refresh flow and does not need to be extended for "remember me" sessions.
 func setAuthCookies(c *gin.Context, accessToken, refreshToken string, rememberMe bool) {
-	domain := getCookieDomain()
-	secure := os.Getenv("COOKIE_SECURE") == "true"
-	sameSite := getCookieSameSite()
-
-	// SameSite=None requires Secure=true (browser enforced)
-	if sameSite == http.SameSiteNoneMode {
-		secure = true
-	}
+	    cookies := middleware.CookieSettings()
+    domain, secure, sameSite := cookies.Domain, cookies.Secure, cookies.SameSite
 
 	// ✅ FIX: Select refresh token cookie lifetime based on rememberMe
 	refreshMaxAge := ShortSessionMaxAge
@@ -151,20 +130,20 @@ func setAuthCookies(c *gin.Context, accessToken, refreshToken string, rememberMe
 
 // clearAuthCookies removes all authentication and CSRF cookies on logout
 func clearAuthCookies(c *gin.Context) {
-	domain := getCookieDomain()
-	sameSite := getCookieSameSite()
+    cookies := middleware.CookieSettings()
+    domain, secure, sameSite := cookies.Domain, cookies.Secure, cookies.SameSite
 
 	c.SetSameSite(sameSite)
-	c.SetCookie(AccessTokenCookieName, "", -1, "/", domain, false, true)
+	c.SetCookie(AccessTokenCookieName, "", -1, "/", domain, secure, true)
 
 	c.SetSameSite(sameSite)
-	c.SetCookie(RefreshTokenCookieName, "", -1, "/", domain, false, true)
+	c.SetCookie(RefreshTokenCookieName, "", -1, "/", domain, secure, true)
 
 	c.SetSameSite(sameSite)
-	c.SetCookie(middleware.CSRFTokenCookieName, "", -1, "/", domain, false, false)
+	c.SetCookie(middleware.CSRFTokenCookieName, "", -1, "/", domain, secure, false)
 
 	c.SetSameSite(sameSite)
-	c.SetCookie(RememberMeCookieName, "", -1, "/", domain, false, false)
+	c.SetCookie(RememberMeCookieName, "", -1, "/", domain, secure, false)
 
 	log.Debug().Msg("Auth: All cookies cleared (auth + CSRF + remember_me)")
 }

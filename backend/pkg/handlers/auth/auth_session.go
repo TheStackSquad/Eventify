@@ -33,7 +33,7 @@ const RememberMeCookieName = "remember_me"
 // Called by setAuthCookies — not directly by handlers.
 func setRememberMeCookie(c *gin.Context, rememberMe bool, maxAge int) {
 	domain := getCookieDomain()
-	secure := c.Request.TLS != nil || c.GetHeader("X-Forwarded-Proto") == "https"
+	secure := getCookieSecure()
 
 	value := "0"
 	if rememberMe {
