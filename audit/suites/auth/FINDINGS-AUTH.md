@@ -18,7 +18,7 @@ Status "Confirmed" means a check in this suite failed against the code on 2026-1
 | F411 | High | Fixed | Forgot-password sends no email, so the reset flow cannot work | AUTH-R |
 | F412 | Low | Fixed | Signing up twice with one email returns 500 | AUTH-A4 |
 | F413 | Low | Fixed | /health discloses the rate-limit configuration | AUTH-E1 |
-| F414 | Med | Suspected | Cookie Secure defaults to off; logout clears cookies with Secure off | AUTH-C2 |
+| F414 | Med | Fixed in code (production must set COOKIE_SECURE=true; a startup warning says so) | Cookie Secure defaults to off; logout clears cookies with Secure off | AUTH-C2 |
 | F415 | Low | Suspected | An IP or browser change on refresh is only logged; /auth/refresh skips CSRF | AUTH-T |
 | F416 | Med | Fixed | Emails are not normalised: the same address in another letter case is a second account | AUTH-A5 |
 | F417 | Med | Fixed | A sign-up can choose its own user id | AUTH-A3 |
@@ -37,3 +37,5 @@ Status "Confirmed" means a check in this suite failed against the code on 2026-1
 | F430 | Low | Fixed | The AUTH suite relied on the shell having SKIP_LOCALHOST_RATE_LIMIT set, so in a fresh shell the main test backend throttled the suite own calls: logins answered 429, sessions had no cookies, AUTH-K2 read 99999 and a group crashed (the report of 12 December 07:50). The orchestrator now sets it itself | AUTH-Q0 |
 | F431 | Low | Fixed | SKIP_LOCALHOST_RATE_LIMIT and RATE_LIMIT_EXEMPT_CIDRS were read in init(), before main() loads the .env file, so lines in .env were ignored and only real process variables worked; ConfigureProxyAndLimits now re-reads them at startup | AUTH-Q |
 | F432 | Med | Fixed | Behind the site proxy the API sees only the proxy address, so the visitor address must travel in a header; believing it without a secret would let any caller claim another visitor allowance. GuardClientIPHeader believes it only with PROXY_SHARED_SECRET | AUTH-Q7 |
+| F433 | Med | Fixed | Logout cleared the session cookies with Secure=false, which a browser ignores for a SameSite=None cookie, and the remember_me cookie took Secure from a forwarded-protocol header instead of COOKIE_SECURE; login, logout, the CSRF cookie and remember_me now read one CookieSettings | cookie_flags_test.go |
+| F434 | Low | Fixed | The guest_id cookie ignored the COOKIE_* settings: its Secure flag came from NODE_ENV, which the Go server never sets, so it was never Secure in production, and it had no SameSite or Domain; it now follows CookieSettings | guest_cookie_test.go |
