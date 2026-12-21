@@ -373,6 +373,7 @@ func (s *OrderServiceImpl) finalizeOrder(ctx context.Context, order *models.Orde
 	return order, nil
 }
 
+
 // generateTicketsForOrder creates ticket records for each purchased item
 func (s *OrderServiceImpl) generateTicketsForOrder(ctx context.Context, order *models.Order) ([]models.Ticket, error) {
 	now := time.Now().UTC()
@@ -381,9 +382,14 @@ func (s *OrderServiceImpl) generateTicketsForOrder(ctx context.Context, order *m
 
 	for _, item := range order.Items {
 		for i := int32(0); i < item.Quantity; i++ {
+			code, err := utils.GenerateUniqueTicketCode(order.Reference, ticketIndex)
+			if err != nil {
+				return nil, fmt.Errorf("failed to generate ticket code: %w", err)
+			}
+
 			ticket := models.Ticket{
 				ID:           uuid.New(),
-				Code:         utils.GenerateUniqueTicketCode(order.Reference, ticketIndex),
+				Code:         code,
 				OrderID:      order.ID,
 				EventID:      item.EventID,
 				TicketTierID: item.TicketTierID,

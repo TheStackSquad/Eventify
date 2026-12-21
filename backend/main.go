@@ -11,6 +11,7 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
+	"strings"
 
 	// Core packages
 	"github.com/eventify/backend/pkg/analytics"
@@ -141,6 +142,17 @@ func main() {
 	if missing && os.Getenv("GIN_MODE") == "release" {
 		log.Fatal().Msg("refusing to start in release mode with missing configuration")
 	}
+	if os.Getenv("GIN_MODE") == "release" {
+		secret := strings.TrimSpace(os.Getenv("TICKET_SIGNING_SECRET"))
+		if secret == "" {
+			log.Error().Str("key", "TICKET_SIGNING_SECRET").Msg("required environment variable is not set")
+			log.Fatal().Msg("refusing to start in release mode with missing configuration")
+		}
+		if len(secret) < 32 {
+			log.Error().Str("key", "TICKET_SIGNING_SECRET").Msg("signing secret is shorter than 32 characters")
+			log.Fatal().Msg("refusing to start in release mode with weak TICKET_SIGNING_SECRET")
+		}
+	}
 
     // List of all vital environment variables required by your server
     // vitalEnvs := []string{
@@ -201,6 +213,8 @@ func main() {
 	} else {
 		gin.SetMode(gin.DebugMode)
 	}
+
+	
 	// ============================================================================
 	// STEP 4: DATABASE INITIALIZATION
 	// ============================================================================

@@ -64,22 +64,23 @@ func (s *PricingServiceImpl) CalculateAuthoritativeOrder(
 		orderItems = append(orderItems, orderItem)
 		subtotalKobo += itemSubtotal
 	}
-	// 4. Authoritative Fee Calculation (Tiered Logic)
-	serviceFeeKobo := models.CalculateServiceFee(subtotalKobo)
-	vatKobo := models.CalculateVAT(subtotalKobo, serviceFeeKobo)
-	finalTotalKobo := subtotalKobo + serviceFeeKobo + vatKobo
-	// 5. Internal Financial Tracking (Paystack Cut & Platform Profit)
-	paystackFeeKobo := models.CalculatePaystackFee(finalTotalKobo)
-	appProfitKobo := serviceFeeKobo - paystackFeeKobo // VAT is collected for the tax authority; it is not profit (F210)
-	log.Info().
-		Int64("subtotal", subtotalKobo).
-		Int64("service_fee", serviceFeeKobo).
-		Int64("vat", vatKobo).
-		Int64("final_total", finalTotalKobo).
-		Msg("Order totals calculated successfully")
-	if finalTotalKobo < 0 {
-		return nil, errors.New("negative total order amount calculated")
-	}
+	// 4. Authoritative Fee Calculation (Schedule v1, integer kobo)
+feeLines := make([]models.FeeScheduleLine, 0, len(orderItems))
+for _, item := range orderItems {
+	feeLines = append(feeLines, models.FeeScheduleLine{
+		UnitPriceKobo: item.UnitPrice,
+		Quantity:      int64(item.Quantity),
+	})
+}
+
+feeRes := models.ComputeFeeSchedule(feeLines)
+serviceFeeKobo := feeRes.ServiceFeeKobo // PercentFeeKobo + FlatFeeKobo (₦100 once per paid order)
+vatKobo := feeRes.VATKobo               // 7.5% of ServiceFeeKobo, rounded half up
+finalTotalKobo := subtotalKobo + feeRes.TotalFeesKobo
+
+// 5. Internal Financial Tracking (Paystack flat pass-through & platform profit)
+paystackFeeKobo := feeRes.FlatFeeKobo
+appProfitKobo := feeRes.PercentFeeKobo // VAT excluded; flat ₦100 tracked separately as pass-through
 	// 6. Build Final Order Object
 	order := &models.Order{
 		Subtotal:          subtotalKobo,
