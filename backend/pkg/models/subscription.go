@@ -236,7 +236,10 @@ type Subscription struct {
     LastPaymentDate   sql.NullTime       `json:"lastPaymentDate" db:"last_payment_date"`
     NextPaymentDate   sql.NullTime       `json:"nextPaymentDate" db:"next_payment_date"`
 
-    WebhookAttempts   int                `json:"webhookAttempts" db:"webhook_attempts"`
+        WebhookAttempts   int                `json:"webhookAttempts" db:"webhook_attempts"`
+
+    PeriodMonths      int                `json:"periodMonths" db:"period_months"` // 1, 6 or 12: the plan length of the latest purchase
+    Source            string             `json:"source" db:"source"`              // paid or trial
     
     CreatedAt         time.Time          `json:"createdAt" db:"created_at"`
     UpdatedAt         time.Time          `json:"updatedAt" db:"updated_at"`
