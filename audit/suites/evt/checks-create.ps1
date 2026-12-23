@@ -48,6 +48,8 @@ function Test-EvtCreate($Ctx) {
     $null = Test-EvtRejected 'EVT-C2.11' 'a virtual event without a meeting link is a 4xx, not a 500' $a (New-EvtBody -Over @{ eventType = 'virtual'; virtualPlatform = 'Zoom' } -Remove @('venueName', 'venueAddress', 'city', 'state')) 'M1' 'D3'
     $null = Test-EvtRejected 'EVT-C2.12' 'a missing cover image is rejected' $a (New-EvtBody -Remove @('eventImage'))
     $null = Test-EvtRejected 'EVT-C2.13' 'malformed JSON is rejected' $a '{"eventTitle":'
+    $null = Test-EvtRejected 'EVT-C2.14' 'a physical event without a city is a 4xx, not a 500' $a (New-EvtBody -Remove @('city')) 'M1' 'E13'
+    $null = Test-EvtRejected 'EVT-C2.15' 'a physical event without a state is a 4xx, not a 500' $a (New-EvtBody -Remove @('state')) 'M1' 'E13'
 
     # ---------------------------------------------------------------- C3 authentication
     $r3 = Invoke-EvtApi $null 'POST' '/api/events/create' (New-EvtBody)
@@ -62,6 +64,13 @@ function Test-EvtCreate($Ctx) {
     Check-EvtGap 'EVT-C4.1' 'a virtual event can be created without a venue' '201 and one new event' "$($rv.Status), +$($s1.Events - $s0.Events) events" (($rv.Status -eq 201) -and (($s1.Events - $s0.Events) -eq 1)) 'M1' 'E4'
     $leak = ([string]$rv.Body) -match '(?i)pq:|violates|constraint|sqlstate|null value|duplicate key|relation "'
     Check-EvtGap 'EVT-C4.2' 'a failed create never shows database internals to the client' 'no SQL text in the response' $(if ($leak) { 'SQL text in the body' } else { 'clean' }) (-not $leak) 'M1' 'E4/D3'
+    $eidV = [string](Get-Prop $rv.Json 'data.eventId')
+    if ($eidV) {
+        $pubV = Invoke-EvtApi $null 'GET' "/events/$eidV"
+        $ownV = Invoke-EvtApi $a 'GET' "/api/events/$eidV"
+        Check-EvtGap 'EVT-C4.3' 'a virtual event (no venue stored) can be read on the public page and by its owner' '200 and 200' "$($pubV.Status) and $($ownV.Status)" (($pubV.Status -eq 200) -and ($ownV.Status -eq 200)) 'M1' 'E4'
+    }
+    else { Add-Result 'EVT-C4.3' 'a virtual event can be read' '200 and 200' 'no event was created' 'INFO' 'C4.1 produced no event, so there is nothing to read' }
 
     # ---------------------------------------------------------------- C5 server-owned fields are ignored
     $sentId = [guid]::NewGuid().ToString()
