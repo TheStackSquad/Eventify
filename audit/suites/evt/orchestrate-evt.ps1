@@ -43,7 +43,8 @@ $Tmp = Join-Path ([IO.Path]::GetTempPath()) ('eventify-evt-' + [guid]::NewGuid()
 New-Item -ItemType Directory -Path $Tmp | Out-Null
 
 $HelperFiles = @('error\error-helpers.ps1', 'matrix\helpers.ps1', 'matrix\setup.ps1',
-    'suites\evt\evt-helpers.ps1', 'suites\evt\checks-schema.ps1', 'suites\evt\checks-create.ps1',
+    'suites\evt\evt-helpers.ps1', 'suites\evt\evt-update-helpers.ps1', 'suites\evt\checks-schema.ps1', 'suites\evt\checks-create.ps1',
+    'suites\evt\checks-update.ps1', 'suites\evt\checks-authz.ps1', 'suites\evt\checks-delete.ps1',
     'suites\evt\hints-evt.ps1', 'suites\evt\waivers-evt.ps1', 'suites\evt\report-evt.ps1')
 foreach ($file in $HelperFiles) {
     $path = Join-Path $AuditDir $file
@@ -75,6 +76,9 @@ try {
         Invoke-Step -Name 'Starting from clean EVT data' -Action { Reset-EvtState } -Solution 'Check the output of audit\sql\evt_reset.sql above.'
         Invoke-Step -Name 'Schema (EVT-S)' -Detailed -Action { Test-EvtSchema $Ctx } -Solution $CheckCrashSolution
         Invoke-Step -Name 'Create (EVT-C)' -Detailed -Action { Test-EvtCreate $Ctx } -Solution $CheckCrashSolution
+        Invoke-Step -Name 'Update (EVT-U)' -Detailed -Action { Test-EvtUpdate $Ctx } -Solution $CheckCrashSolution
+        Invoke-Step -Name 'Authorization (EVT-A)' -Detailed -Action { Test-EvtAuthz $Ctx } -Solution $CheckCrashSolution
+        Invoke-Step -Name 'Delete (EVT-D)' -Detailed -Action { Test-EvtDelete $Ctx } -Solution $CheckCrashSolution
         if ($script:EvtRateWaits -gt 0) { Add-Result 'EVT-A5' 'the rate limiter delayed the run' 'no 429' ("{0} wait(s) of 15 s" -f $script:EvtRateWaits) 'INFO' 'Checks waited out 429 answers on event writes.' }
     }
 }

@@ -11,6 +11,14 @@ $script:EvtHints = @{
     'EVT-C8.1' = 'E5: binding "required" on a float64 price rejects 0, so a free tier cannot be created. Ships with the free-order path (M2).'
     'EVT-C2.5' = 'EV-N5: tierName has no required rule, so an empty name creates a nameless tier. Add required, 1 to 100 characters (M1 validation pass).'
     'EVT-C2.6' = 'EV-N6: quantity 0 reaches the database and trips the capacity CHECK, which comes back as a 500. Reject it in the handler with a 400 (M1 validation pass).'
+    'EVT-U1.1' = 'E1: SyncTicketTiers must never write sold or available from the request (the update statement uses available = capacity - sold). Check backend/pkg/repository/event/event_write_repo.go on this branch.'
+    'EVT-U1.2' = 'E1: a new tier must start with sold = 0 whatever the request carries.'
+    'EVT-A5.2' = 'E2: the service returns a plain error for a non-owner, so the handler answers 500 with the error text. Return an AppError that maps to 404 EVENT_NOT_FOUND.'
+    'EVT-A5.3' = 'E2: see EVT-A5.2; the wording in the body (unauthorized, do not own) reveals that the event exists.'
+    'EVT-A5.5' = 'E2: DeleteEvent has the same non-owner problem as UpdateEvent.'
+    'EVT-A5.6' = 'The owner read GetEventByID must answer 404 to a non-owner (contract). Hotfix H1 changed it from 403; if this fails, that change is missing from the branch.'
+    'EVT-D1.4b' = 'D3: the service says cannot update a deleted event as a plain error. Map it to 404.'
+    'EVT-D1.6' = 'D3: SoftDeleteEvent returns a plain error for a missing event. Map it to 404.'
     'EVT-C6.1' = 'D4: the slug comes from the title and is unique, so a second event with the same title fails the insert. Slug = title + random suffix (M2).'
 }
 $script:EvtFamilyHints = @{
