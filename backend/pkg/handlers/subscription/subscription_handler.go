@@ -5,7 +5,8 @@ import (
 	//"io"
 	"net/http"
 	"strings"
-	"regexp"
+	    "regexp"
+    "time"
 	"errors"
 	"github.com/eventify/backend/pkg/services/subscription"
 
@@ -151,21 +152,12 @@ func (h *SubscriptionHandler) GetMySubscription(c *gin.Context) {
 		Bool("subscription_found", subscriptionFound).
 		Msg("Subscription lookup completed")
 
-	response := gin.H{
-		"tier":     models.TierFree,
-		"features": models.GetFeatures(models.TierFree),
-	}
+	    // The same shape as before plus the plan length, how the plan began and the Backstage Pass countdown. The tier and features are
+    // the effective ones, so a plan that has ended stops showing its perks.
+    response := models.MySubscriptionResponse(vendorWithSub, time.Now())
 
-	if subscriptionFound {
-		response = gin.H{
-			"subscription": vendorWithSub.Subscription,
-			"tier":         vendorWithSub.Subscription.Tier,
-			"features":     vendorWithSub.Features,
-			"isFeatured":   vendorWithSub.IsFeatured,
-			"badgeColor":   vendorWithSub.BadgeColor,
-		}
-
-		log.Info().
+    if subscriptionFound {
+        log.Info().
 			Str("vendorID", vendorID.String()).
 			Str("tier", string(vendorWithSub.Subscription.Tier)).
 			Bool("is_featured", vendorWithSub.IsFeatured).
