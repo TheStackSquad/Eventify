@@ -141,12 +141,8 @@ func (h *EventHandler) CreateEvent(c *gin.Context) {
 			Str("organizer_id", organizerID.String()).
 			Msg("Handler: Service layer failed to create event")
 
-		// Map application errors to HTTP status codes
-		if appErr, ok := err.(*utils.AppError); ok {
-			c.JSON(appErr.HTTPStatus(), gin.H{"message": appErr.Message})
-			return
-		}
-		c.JSON(http.StatusInternalServerError, gin.H{"message": "Failed to create event", "error": err.Error()})
+		// Typed errors answer 400, 404 or 409; anything else is a 500 with no detail (the detail stays in the log).
+		respondEventError(c, err, "EVENT_CREATE_FAILED", "Failed to create event")
 		return
 	}
 
