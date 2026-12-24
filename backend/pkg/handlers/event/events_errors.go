@@ -7,13 +7,17 @@
 package event
 
 import (
+	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"regexp"
+	"strings"
 
 	serviceevent "github.com/eventify/backend/pkg/services/event"
 	"github.com/eventify/backend/pkg/utils"
 	"github.com/gin-gonic/gin"
+	"github.com/go-playground/validator/v10"
 	"github.com/google/uuid"
 )
 
@@ -61,4 +65,63 @@ func respondEventError(c *gin.Context, err error, fallbackCode, fallbackMessage 
 	default:
 		writeEventError(c, http.StatusInternalServerError, fallbackCode, fallbackMessage, nil)
 	}
+}
+
+// bindingJSONNames lists the request fields whose JSON name is not just the Go name with a lower-case first letter.
+var bindingJSONNames = map[string]string{"EventImageURL": "eventImage"}
+
+// jsonPathFromNamespace turns "EventCreateRequest.TicketTiers[0].TierName" into "ticketTiers[0].tierName".
+func jsonPathFromNamespace(ns string) string {
+	parts := strings.Split(ns, ".")
+	if len(parts) > 1 {
+		parts = parts[1:] // drop the struct's own name
+	}
+	out := make([]string, 0, len(parts))
+	for _, part := range parts {
+		name, index := part, ""
+		if i := strings.Index(part, "["); i >= 0 {
+			name, index = part[:i], part[i:]
+		}
+		if mapped, ok := bindingJSONNames[name]; ok {
+			name = mapped
+		} else if name != "" {
+			name = strings.ToLower(name[:1]) + name[1:]
+		}
+		out = append(out, name+index)
+	}
+	return strings.Join(out, ".")
+}
+
+func bindingMessage(fe validator.FieldError) string {
+	switch fe.Tag() {
+	case "required":
+		return "This field is required."
+	case "gte":
+		return fmt.Sprintf("Must be %s or more.", fe.Param())
+	case "gt":
+		return fmt.Sprintf("Must be more than %s.", fe.Param())
+	case "min":
+		return fmt.Sprintf("Needs at least %s.", fe.Param())
+	case "oneof":
+		return fmt.Sprintf("Must be one of: %s.", strings.ReplaceAll(fe.Param(), " ", ", "))
+	}
+	return "This value is not valid."
+}
+
+// bindingFieldErrors turns a failed request binding into { "<json path>": "<plain English>" }. A body that is not valid JSON
+// has no field to name, so it returns nil and the caller sends only the message.
+func bindingFieldErrors(err error) map[string]string {
+	var verrs validator.ValidationErrors
+	if errors.As(err, &verrs) {
+		out := make(map[string]string, len(verrs))
+		for _, fe := range verrs {
+			out[jsonPathFromNamespace(fe.Namespace())] = bindingMessage(fe)
+		}
+		return out
+	}
+	var typeErr *json.UnmarshalTypeError
+	if errors.As(err, &typeErr) && typeErr.Field != "" {
+		return map[string]string{typeErr.Field: "This value has the wrong type."}
+	}
+	return nil
 }

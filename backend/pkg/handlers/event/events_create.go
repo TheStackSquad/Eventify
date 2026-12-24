@@ -4,11 +4,11 @@ package event
 
 import (
 	"context"
+	"math"
 	"net/http"
 	"time"
 
 	"github.com/eventify/backend/pkg/models"
-	"github.com/eventify/backend/pkg/utils"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"github.com/rs/zerolog/log"
@@ -78,7 +78,7 @@ func (req *EventCreateRequest) MapToModels() (*models.Event, []models.TicketTier
 			Description: t.Description,
 			// IMPORTANT: Convert Naira to Kobo for storage
 			// Price is in Naira from frontend, multiply by 100 to get kobo
-			PriceKobo:   int64(t.Price * 100), // Convert Naira to Kobo
+			PriceKobo:   int64(math.Round(t.Price * 100)), // Convert Naira to Kobo
 			Capacity:    t.Quantity,
 			Sold:        0,        // Initialize to 0 for new events
 			Available:   t.Quantity, // Initially all tickets are available
@@ -105,10 +105,7 @@ func (h *EventHandler) CreateEvent(c *gin.Context) {
 	var req EventCreateRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
 		log.Warn().Err(err).Msg("Handler: Invalid request payload")
-		c.JSON(http.StatusBadRequest, gin.H{
-			"message": "Invalid request data",
-			"errors":  utils.GetValidationErrors(err),
-		})
+		writeEventError(c, http.StatusBadRequest, "INVALID_INPUT", "Invalid request data", bindingFieldErrors(err))
 		return
 	}
 	req.OrganizerID = organizerID

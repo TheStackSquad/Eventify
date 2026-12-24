@@ -12,6 +12,7 @@ import (
 	serviceevent "github.com/eventify/backend/pkg/services/event"
 	"github.com/eventify/backend/pkg/utils"
 	"github.com/gin-gonic/gin"
+	"github.com/gin-gonic/gin/binding"
 )
 
 func answer(t *testing.T, err error, requestID string) (int, map[string]interface{}, http.Header) {
@@ -78,5 +79,37 @@ func TestRequestID(t *testing.T) {
 	_, body, _ = answer(t, errors.New("x"), "")
 	if id, _ := body["requestId"].(string); len(id) < 8 {
 		t.Errorf("an id is generated: %v", body["requestId"])
+	}
+}
+
+func TestJSONPathFromNamespace(t *testing.T) {
+	cases := map[string]string{
+		"EventCreateRequest.EventTitle":              "eventTitle",
+		"EventCreateRequest.EventImageURL":           "eventImage",
+		"EventCreateRequest.TicketTiers[0].TierName": "ticketTiers[0].tierName",
+		"EventCreateRequest.TicketTiers[2].Quantity": "ticketTiers[2].quantity",
+	}
+	for in, want := range cases {
+		if got := jsonPathFromNamespace(in); got != want {
+			t.Errorf("%s: got %s, want %s", in, got, want)
+		}
+	}
+}
+
+func TestBindingFieldErrorsUseJSONNames(t *testing.T) {
+	err := binding.Validator.ValidateStruct(&EventCreateRequest{EventType: "hybrid"})
+	got := bindingFieldErrors(err)
+	for _, want := range []string{"eventTitle", "eventDescription", "eventImage", "category", "eventType", "startDate", "endDate", "ticketTiers"} {
+		if got[want] == "" {
+			t.Errorf("expected a message for %q, got %v", want, got)
+		}
+	}
+	for key := range got {
+		if key != strings.ToLower(key[:1])+key[1:] {
+			t.Errorf("%q still looks like a Go field name", key)
+		}
+	}
+	if bindingFieldErrors(errors.New("unexpected EOF")) != nil {
+		t.Error("a body that is not JSON has no field to name")
 	}
 }
