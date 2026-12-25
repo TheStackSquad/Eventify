@@ -48,7 +48,11 @@ func NewTestDB(t *testing.T) *sqlx.DB {
 		}
 	}
 
-	db, err := sqlx.Connect("postgres", dsn)
+	    if err := requireTestDatabase(dsn); err != nil {
+        t.Fatalf("testhelper: %v", err)
+    }
+
+    db, err := sqlx.Connect("postgres", dsn)
 	if err != nil {
 		t.Fatalf("testhelper: cannot connect to test DB: %v\n"+
 			"Ensure Eventify_test is running and POSTGRES_TEST_URI is set.", err)
