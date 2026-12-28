@@ -5,9 +5,8 @@ package middleware
 import (
 	"crypto/rand"
 	"encoding/hex"
-	"net/http"
-	"os"
-	"strings"
+	    "net/http"
+    "strings"
 
 	"github.com/gin-gonic/gin"
 	"github.com/rs/zerolog/log"
@@ -55,28 +54,10 @@ func generateCSRFToken(length int) (string, error) {
 }
 
 // getCookieDomain returns the domain for cookies based on environment
-func getCookieDomain() string {
-	domain := os.Getenv("COOKIE_DOMAIN")
-	if domain == "" || domain == "localhost" {
-		return ""
-	}
-	return domain
-}
+func getCookieDomain() string { return CookieSettings().Domain }
 
 // getCookieSameSite returns the SameSite policy for cookies
-func getCookieSameSite() http.SameSite {
-	sameSite := os.Getenv("COOKIE_SAMESITE")
-	switch sameSite {
-	case "strict":
-		return http.SameSiteStrictMode
-	case "none":
-		return http.SameSiteNoneMode
-	case "lax":
-		return http.SameSiteLaxMode
-	default:
-		return http.SameSiteLaxMode
-	}
-}
+func getCookieSameSite() http.SameSite { return CookieSettings().SameSite }
 
 // CSRFProtection implements Double Submit Cookie pattern
 // It generates a CSRF token and sets it as a cookie AND requires clients to send it back in a header
@@ -176,14 +157,8 @@ func CSRFProtection(config ...CSRFConfig) gin.HandlerFunc {
 
 // setCSRFCookie sets the CSRF token as an HTTP-only cookie
 func setCSRFCookie(c *gin.Context, name, token string) {
-	domain := getCookieDomain()
-	secure := os.Getenv("COOKIE_SECURE") == "true"
-	sameSite := getCookieSameSite()
-
-	// SameSite=None requires Secure=true
-	if sameSite == http.SameSiteNoneMode {
-		secure = true
-	}
+	    cookies := CookieSettings()
+    domain, secure, sameSite := cookies.Domain, cookies.Secure, cookies.SameSite
 
 	// ⚠️ IMPORTANT: CSRF cookie should NOT be HttpOnly
 	// The client needs to read it to send it back in the header

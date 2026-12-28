@@ -123,6 +123,17 @@ function matchesRoute(pathname, routes) {
 
 // ─── Middleware ───────────────────────────────────────────────────────────────
 
+// With a production COOKIE_DOMAIN (such as .example.com) the API sets the session cookies with that Domain, and a cookie can only be
+// removed by naming the same domain. Without one (local, or staging behind the proxy) the plain delete is right.
+function clearAuthCookie(response, name) {
+  const domain = (process.env.COOKIE_DOMAIN || "").trim();
+  if (domain && domain !== "localhost") {
+    response.cookies.delete({ name, path: "/", domain });
+  } else {
+    response.cookies.delete(name);
+  }
+}
+
 export function middleware(request) {
   const { pathname } = request.nextUrl;
 
@@ -181,8 +192,8 @@ export function middleware(request) {
         request.cookies.get("access_token") && !hasValidToken;
 
       if (hasExpiredToken) {
-        response.cookies.delete("access_token");
-        response.cookies.delete("refresh_token");
+        clearAuthCookie(response, "access_token");
+        clearAuthCookie(response, "refresh_token");
         devLog("🧹 [MIDDLEWARE] Cleared expired token cookies");
       }
 

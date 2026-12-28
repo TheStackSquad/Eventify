@@ -24,16 +24,19 @@ func (s *eventService) CreateEvent(
 		Str("organizer_id", event.OrganizerID.String()).
 		Msg("Service: Starting CreateEvent process")
 
-	if err := s.validateEvent(event); err != nil {
-		return fmt.Errorf("validation failed: %w", err)
+	// Every problem is collected so the client can show them all at once; nothing is written until the request is valid.
+	problems := eventFieldErrors(event)
+	for field, problem := range tierFieldErrors(tiers) {
+		problems[field] = problem
 	}
+	if len(problems) > 0 {
+		return &InvalidFieldsError{Fields: problems}
+	}
+
 
 	// Generate slug from title
 	event.EventSlug = models.ToNullString(utils.GenerateSlug(event.EventTitle))
 
-	if len(tiers) == 0 {
-		return errors.New("at least one ticket tier is required")
-	}
 
 	// Begin transaction
 	tx, err := s.db.BeginTxx(ctx, nil)
@@ -173,15 +176,15 @@ func (s *eventService) UpdateEvent(
 ) (*models.Event, error) {
 	existing, err := s.GetEventByID(ctx, eventID, &organizerID)
 	if err != nil {
-		return nil, fmt.Errorf("event not found: %w", err)
+		if looksLikeNotFound(err) {
+			return nil, &EventNotFoundError{Cause: err}
+		}
+		return nil, fmt.Errorf("failed to load event: %w", err)
 	}
 
-	if existing.OrganizerID != organizerID {
-		return nil, errors.New("unauthorized: you do not own this event")
-	}
-
-	if existing.IsDeleted {
-		return nil, errors.New("cannot update a deleted event")
+	// A stranger, a deleted event and a missing event look the same to the caller: all three are a 404.
+	if existing.OrganizerID != organizerID || existing.IsDeleted {
+		return nil, &EventNotFoundError{}
 	}
 
 	tx, err := s.db.BeginTxx(ctx, nil)
@@ -234,17 +237,15 @@ func (s *eventService) SoftDeleteEvent(
 	// Get existing event with tiers
 	existing, err := s.eventRepo.GetEventByID(ctx, eventID, nil)
 	if err != nil {
-		return fmt.Errorf("event not found: %w", err)
+		if looksLikeNotFound(err) {
+			return &EventNotFoundError{Cause: err}
+		}
+		return fmt.Errorf("failed to load event: %w", err)
 	}
 
-	// Validate ownership
-	if existing.OrganizerID != organizerID {
-		return errors.New("unauthorized: you do not own this event")
-	}
-
-	// Check if already deleted
-	if existing.IsDeleted {
-		return nil // Already deleted, no action needed
+	// A stranger, a deleted event (a second delete) and a missing event are all a 404.
+	if existing.OrganizerID != organizerID || existing.IsDeleted {
+		return &EventNotFoundError{}
 	}
 
 	// Check for active ticket sales
@@ -254,7 +255,7 @@ func (s *eventService) SoftDeleteEvent(
 				Str("event_id", eventID.String()).
 				Int32("sold_count", tier.Sold).
 				Msg("Service: Blocked deletion of event with active sales")
-			return errors.New("cannot delete event: tickets have already been sold. Please contact support for cancellations")
+			return &EventHasSalesError{}
 		}
 	}
 

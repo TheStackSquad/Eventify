@@ -31,7 +31,12 @@ type SubscriptionPayment struct {
 	PaidCurrency    sql.NullString   `db:"paid_currency" json:"-"`
 	Channel         sql.NullString   `db:"channel" json:"-"`
 	ReviewReason    sql.NullString   `db:"review_reason" json:"-"`
-	WebhookAttempts int              `db:"webhook_attempts" json:"-"`
+	    WebhookAttempts int              `db:"webhook_attempts" json:"-"`
+    PeriodMonths    int              `db:"period_months" json:"periodMonths"`
+    Kind            PaymentKind      `db:"kind" json:"kind"`
+    FromTier        sql.NullString   `db:"from_tier" json:"-"`
+    CoversFrom      sql.NullTime     `db:"covers_from" json:"-"`
+    CoversTo        sql.NullTime     `db:"covers_to" json:"-"`
 	PaidAt          sql.NullTime     `db:"paid_at" json:"-"`
 	AppliedAt       sql.NullTime     `db:"applied_at" json:"-"`
 	CreatedAt       time.Time        `db:"created_at" json:"createdAt"`

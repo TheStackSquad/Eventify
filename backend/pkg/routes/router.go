@@ -69,7 +69,7 @@ func ConfigureRouter(
 	}
 
 	router := gin.New()
-	middleware.ConfigureClientIP(router)
+	middleware.ConfigureProxyAndLimits(router) // WIRING:auth: client address guard, rate-limit settings re-read after .env, startup warning (F428, F431, F432)
 	router.RedirectTrailingSlash = false
 
 	// Global middleware (applied to all routes)
@@ -409,7 +409,7 @@ func requestLogger() gin.HandlerFunc {
 
 func corsConfig() gin.HandlerFunc {
 	return cors.New(cors.Config{
-		AllowOrigins:     []string{"http://localhost:3000", "https://eventify-tix.vercel.app"},
+		AllowOrigins:     middleware.AllowedOrigins(), // CORS_ALLOWED_ORIGINS, comma separated; the old pair when unset
 		AllowMethods:     []string{"GET", "POST", "PUT", "HEAD", "PATCH", "DELETE", "OPTIONS"},
 		AllowHeaders:     []string{"Origin", "Content-Type", "Authorization", "X-CSRF-Token", "Idempotency-Key"}, // WIRING:ord
 		ExposeHeaders:    []string{"Content-Length", "X-CSRF-Token", "Retry-After", "Idempotent-Replay"}, // WIRING:ord

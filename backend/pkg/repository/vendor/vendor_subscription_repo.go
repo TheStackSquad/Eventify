@@ -37,7 +37,9 @@ SELECT
 	s.last_payment_date AS sub_last_payment_date,
 	s.next_payment_date AS sub_next_payment_date,
 	s.created_at        AS sub_created_at,
-	s.updated_at        AS sub_updated_at
+	    s.updated_at        AS sub_updated_at,
+    s.period_months     AS sub_period_months,
+    s.source            AS sub_source
 FROM vendors v
 LEFT JOIN subscriptions s ON s.vendor_id = v.id
 WHERE v.id = $1
@@ -64,7 +66,9 @@ type vendorWithSubscriptionRow struct {
 	SubLastPaymentDate sql.NullTime   `db:"sub_last_payment_date"`
 	SubNextPaymentDate sql.NullTime   `db:"sub_next_payment_date"`
 	SubCreatedAt       *time.Time     `db:"sub_created_at"`
-	SubUpdatedAt       *time.Time     `db:"sub_updated_at"`
+	    SubUpdatedAt       *time.Time     `db:"sub_updated_at"`
+    SubPeriodMonths    *int           `db:"sub_period_months"`
+    SubSource          *string        `db:"sub_source"`
 }
 
 // GetVendorSubscription fetches vendor with subscription data
@@ -120,10 +124,20 @@ func assembleVendorWithSubscription(row *vendorWithSubscriptionRow) *models.Vend
 		LastPaymentDate:  row.SubLastPaymentDate,
 		NextPaymentDate:  row.SubNextPaymentDate,
 		CreatedAt:        *row.SubCreatedAt,
-		UpdatedAt:        *row.SubUpdatedAt,
+		        UpdatedAt:        *row.SubUpdatedAt,
+        PeriodMonths:     1,
+        Source:           models.SourcePaid,
 	}
 
-	// Set derived fields
+	    // Rows from before the plan-length columns read as a monthly paid plan.
+    if row.SubPeriodMonths != nil && *row.SubPeriodMonths > 0 {
+        result.Subscription.PeriodMonths = *row.SubPeriodMonths
+    }
+    if row.SubSource != nil && *row.SubSource != "" {
+        result.Subscription.Source = *row.SubSource
+    }
+
+    // Set derived fields
 	result.Features = models.GetFeatures(tier)
 	result.IsFeatured = tier == models.TierFeatured && status == models.SubStatusActive
 	result.BadgeColor = result.ResolveBadgeColor()

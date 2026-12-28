@@ -15,15 +15,24 @@ import (
 var ErrPaymentNotFound = errors.New("subscription payment not found")
 
 const paymentColumns = `reference, vendor_id, subscription_id, tier, amount_kobo, currency, status,
-	paid_amount_kobo, paid_currency, channel, review_reason, webhook_attempts,
-	paid_at, applied_at, created_at, updated_at`
+    period_months, kind, from_tier, covers_from, covers_to,
+    paid_amount_kobo, paid_currency, channel, review_reason, webhook_attempts,
+    paid_at, applied_at, created_at, updated_at`
 
 // CreatePayment records the payment intent BEFORE the customer reaches Paystack.
 func (r *subscriptionRepository) CreatePayment(ctx context.Context, p *models.SubscriptionPayment) error {
-	_, err := r.db.ExecContext(ctx, `
-		INSERT INTO subscription_payments (reference, vendor_id, tier, amount_kobo, currency, status)
-		VALUES ($1, $2, $3, $4, $5, 'initiated')`,
-		p.Reference, p.VendorID, p.Tier, p.AmountKobo, p.Currency)
+	    if p.PeriodMonths == 0 {
+        p.PeriodMonths = models.PeriodMonthly
+    }
+    if p.Kind == "" {
+        p.Kind = models.PaymentPurchase
+    }
+    _, err := r.db.ExecContext(ctx, `
+        INSERT INTO subscription_payments (reference, vendor_id, tier, amount_kobo, currency, status,
+            period_months, kind, from_tier, covers_from, covers_to)
+        VALUES ($1, $2, $3, $4, $5, 'initiated', $6, $7, $8, $9, $10)`,
+        p.Reference, p.VendorID, p.Tier, p.AmountKobo, p.Currency,
+        p.PeriodMonths, string(p.Kind), p.FromTier, p.CoversFrom, p.CoversTo)
 	if err != nil {
 		return fmt.Errorf("subscription repo create payment: %w", err)
 	}

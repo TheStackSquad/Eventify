@@ -173,15 +173,7 @@ func (h *EventHandler) UpdateEvent(c *gin.Context) {
 	if err != nil {
 		log.Error().Err(err).Msg("Failed to update event")
 		
-		if appErr, ok := err.(*utils.AppError); ok {
-			c.JSON(appErr.HTTPStatus(), gin.H{"message": appErr.Message})
-			return
-		}
-		
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"message": "Failed to update event",
-			"error":   err.Error(),
-		})
+		respondEventError(c, err, "SAVE_FAILED", "Failed to update event")
 		return
 	}
 	
@@ -224,15 +216,7 @@ func (h *EventHandler) DeleteEvent(c *gin.Context) {
 	if err != nil {
 		log.Error().Err(err).Msg("Failed to delete event")
 		
-		if appErr, ok := err.(*utils.AppError); ok {
-			c.JSON(appErr.HTTPStatus(), gin.H{"message": appErr.Message})
-			return
-		}
-		
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"message": "Failed to delete event",
-			"error":   err.Error(),
-		})
+		respondEventError(c, err, "DELETE_FAILED", "Failed to delete event")
 		return
 	}
 	
@@ -271,15 +255,7 @@ func (h *EventHandler) GetEventAnalytics(c *gin.Context) {
 	if err != nil {
 		log.Error().Err(err).Msg("Failed to fetch analytics")
 		
-		if appErr, ok := err.(*utils.AppError); ok {
-			c.JSON(appErr.HTTPStatus(), gin.H{"message": appErr.Message})
-			return
-		}
-		
-		c.JSON(http.StatusInternalServerError, gin.H{
-			"message": "Failed to fetch analytics",
-			"error":   err.Error(),
-		})
+		respondEventError(c, err, "LOAD_FAILED", "Failed to fetch analytics")
 		return
 	}
 	

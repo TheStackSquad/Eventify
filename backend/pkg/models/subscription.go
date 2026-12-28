@@ -178,11 +178,14 @@ func PaidTiers() []SubscriptionTier {
 
 // Plan is the public, display-ready description of a purchasable tier.
 type Plan struct {
-	Tier         SubscriptionTier     `json:"tier"`
-	PriceKobo    int64                `json:"priceKobo"`
-	Currency     string               `json:"currency"`
-	BillingCycle string               `json:"billingCycle"`
-	Features     SubscriptionFeatures `json:"features"`
+    Tier         SubscriptionTier     `json:"tier"`
+    DisplayName  string               `json:"displayName"`
+    Tagline      string               `json:"tagline"`
+    PriceKobo    int64                `json:"priceKobo"` // the monthly price, kept for older callers
+    Currency     string               `json:"currency"`
+    BillingCycle string               `json:"billingCycle"`
+    Features     SubscriptionFeatures `json:"features"`
+    Periods      []PlanPeriod         `json:"periods"` // every plan length with its price and savings, all worked out on the server
 }
 
 // GetPlans returns every purchasable plan, cheapest first.
@@ -191,10 +194,13 @@ func GetPlans() []Plan {
 	plans := make([]Plan, 0, len(tiers))
 	for _, t := range tiers {
 		price, _ := PriceKobo(t)
-		plans = append(plans, Plan{
-			Tier: t, PriceKobo: price, Currency: "NGN",
-			BillingCycle: "month", Features: GetFeatures(t),
-		})
+		        display := tierDisplayFor(t)
+        plans = append(plans, Plan{
+            Tier: t, DisplayName: display.Name, Tagline: display.Tagline,
+            PriceKobo: price, Currency: "NGN",
+            BillingCycle: "month", Features: GetFeatures(t),
+            Periods: PlanPeriodsFor(t),
+        })
 	}
 	return plans
 }
@@ -230,7 +236,10 @@ type Subscription struct {
     LastPaymentDate   sql.NullTime       `json:"lastPaymentDate" db:"last_payment_date"`
     NextPaymentDate   sql.NullTime       `json:"nextPaymentDate" db:"next_payment_date"`
 
-    WebhookAttempts   int                `json:"webhookAttempts" db:"webhook_attempts"`
+        WebhookAttempts   int                `json:"webhookAttempts" db:"webhook_attempts"`
+
+    PeriodMonths      int                `json:"periodMonths" db:"period_months"` // 1, 6 or 12: the plan length of the latest purchase
+    Source            string             `json:"source" db:"source"`              // paid or trial
     
     CreatedAt         time.Time          `json:"createdAt" db:"created_at"`
     UpdatedAt         time.Time          `json:"updatedAt" db:"updated_at"`
