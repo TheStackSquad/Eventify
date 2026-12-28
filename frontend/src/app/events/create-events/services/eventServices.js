@@ -1,4 +1,5 @@
 // frontend/src/app/events/create-events/services/eventServices.js
+
 import { frontendInstance } from "@/axiosConfig/axios";
 
 export const handleImageUpload = async (imageFile, eventId = null) => {
