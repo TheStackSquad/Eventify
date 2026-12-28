@@ -19,7 +19,8 @@ export default function CreateEventForm({
   onSubmit,
   isSubmitting,
   isEditMode,
-  uploadProgress = 0,
+  onRemoveImage,
+  uploadProgress = 0, //grayed out
 }) {
   const [currentFormStep, setCurrentFormStep] = useState(1);
 
@@ -125,7 +126,7 @@ export default function CreateEventForm({
     switch (currentFormStep) {
       case 1:
         return (
-          <BasicInfoStep {...commonProps} handleImageUpload={onImageUpload} />
+          <BasicInfoStep {...commonProps} handleImageUpload={onImageUpload} onRemoveImage={onRemoveImage} />
         );
       case 2:
         return <DateTimeLocationStep {...commonProps} />;

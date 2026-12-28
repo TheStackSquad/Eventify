@@ -32,11 +32,25 @@ export default function ImageUpload({
     fileInputRef.current?.click();
   };
 
-  const handleRemove = () => {
-    if (typeof onRemoveImage === "function") {
-      onRemoveImage();
-    }
-  };
+
+const handleRemove = () => {
+  console.log("[IMG-REMOVE] 1. ImageUpload.handleRemove", {
+    typeofProp: typeof onRemoveImage,
+    hasInputRef: !!fileInputRef.current,
+    inputValueBefore: fileInputRef.current?.value,
+  });
+
+  if (fileInputRef.current) {
+    fileInputRef.current.value = "";
+  }
+
+  if (typeof onRemoveImage === "function") {
+    onRemoveImage();
+  } else {
+    console.warn("[IMG-REMOVE] onRemoveImage is NOT a function");
+  }
+};
+
 
   return (
     <div>

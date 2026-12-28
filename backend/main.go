@@ -297,7 +297,7 @@ func main() {
 	reviewHandler := handlerreview.NewReviewHandler(reviewService)
 	inquiryHandler := handlerinquiries.NewInquiryHandler(inquiryService)
 	feedbackHandler := handlerfeedback.NewFeedbackHandler(feedbackService)
-	orderHandler := handlerorder.NewOrderHandler(orderService, subscriptionService).WithInbox(repowebhook.NewInbox(dbClient))
+	orderHandler := handlerorder.NewOrderHandler(orderService, subscriptionService).WithInbox(repowebhook.NewInbox(dbClient)).WithPricing(pricingService)
 	//orderHandler := handlerorder.NewOrderHandler(orderService, subscriptionService)
 	eventHandler := handlerevent.NewEventHandler(eventService)
 	analyticsHandler := handleranalytics.NewAnalyticsHandler(analyticsService)

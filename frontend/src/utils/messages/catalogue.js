@@ -64,6 +64,8 @@ export const MESSAGES = {
   TICKET_CODE_REQUIRED: line("Enter a valid ticket code to check it in.", "warn"),
   TICKET_UNAVAILABLE: line("That ticket type is no longer available. Pick another one.", "warn"),
   SOLD_OUT: line("Those tickets just sold out. Pick another tier or check back soon.", "warn"),
+  PRICE_CHANGED: line("The price changed while you were checking out. Check the new total, then pay.", "warn"),
+  QUOTE_FAILED: line("We couldn't price your cart just now. Try again in a moment."),
   FREE_TICKETS_UNSUPPORTED: line("Free tickets can't be booked through checkout yet.", "info"),
 
   // orders and payments

@@ -79,8 +79,8 @@ vatKobo := feeRes.VATKobo               // 7.5% of ServiceFeeKobo, rounded half 
 finalTotalKobo := subtotalKobo + feeRes.TotalFeesKobo
 
 // 5. Internal Financial Tracking (Paystack flat pass-through & platform profit)
-paystackFeeKobo := feeRes.FlatFeeKobo
-appProfitKobo := feeRes.PercentFeeKobo // VAT excluded; flat ₦100 tracked separately as pass-through
+paystackFeeKobo := models.CalculatePaystackFee(finalTotalKobo)
+appProfitKobo := serviceFeeKobo - paystackFeeKobo // VAT is not profit
 	// 6. Build Final Order Object
 	order := &models.Order{
 		Subtotal:          subtotalKobo,

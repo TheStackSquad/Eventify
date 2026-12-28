@@ -37,6 +37,13 @@ type OrderHandler struct {
 	OrderService        serviceorder.OrderService
 	SubscriptionService servicesubscription.SubscriptionService
 	Inbox               repowebhook.Inbox // raw webhook store; set with WithInbox
+	Pricing serviceorder.PricingService // used by QuoteOrder; set with WithPricing
+}
+
+// WithPricing sets the pricing service used by the quote endpoint.
+func (h *OrderHandler) WithPricing(p serviceorder.PricingService) *OrderHandler {
+	h.Pricing = p
+	return h
 }
 
 // WithInbox sets the webhook store. main.go always sets it; tests may leave it nil.
@@ -114,6 +121,8 @@ func (h *OrderHandler) InitializeOrder(c *gin.Context) {
 			status, code, msg = http.StatusConflict, "REQUEST_IN_PROGRESS", "This request is still being processed. Please retry in a moment."
 		case errors.Is(err, serviceorder.ErrIdempotencyKeyReused):
 			status, code, msg = http.StatusUnprocessableEntity, "IDEMPOTENCY_KEY_REUSED", "This Idempotency-Key was already used for a different request."
+		case errors.Is(err, serviceorder.ErrPriceChanged):
+			status, code, msg = http.StatusConflict, "PRICE_CHANGED", "The price changed. Please review your total and try again."
 		case errors.Is(err, serviceorder.ErrFreeOrderUnsupported):
 			status, code, msg = http.StatusBadRequest, "FREE_TICKETS_UNSUPPORTED", "Free tickets are not available for online checkout yet."
 		case errors.Is(err, repoevent.ErrNotEnoughStock):
