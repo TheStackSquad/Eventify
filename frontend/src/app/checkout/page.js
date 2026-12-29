@@ -183,6 +183,10 @@ export default function CheckoutPage() {
                 totalAmount={cartTotals.finalTotal}
                 metadata={paymentMetadata}
                 onNeedsFreshQuote={retryPrices}
+                canPay={canPay}
+                expectedTotalKobo={
+                  priceSource === "quote" ? cartTotals.finalTotalKobo : undefined
+                }
               />
             </SecureCheckoutPanel>
           </CheckoutSectionBoundary>
