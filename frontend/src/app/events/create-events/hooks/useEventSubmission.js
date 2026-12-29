@@ -119,7 +119,9 @@ export default function useEventSubmission(
           setCurrentStep("Update Successful!");
 
           if (isNewFile && newImageUrl) {
-            if (result?.eventImage === newImageUrl) {
+            const savedImage =
+              result?.eventImage ?? result?.data?.eventImage ?? result?.event?.eventImage;
+            if (savedImage === newImageUrl) {
               // The server now points at the new image: the old one can go.
               if (
                 oldImageUrl &&
@@ -133,13 +135,18 @@ export default function useEventSubmission(
               toastAlert.success(
                 SUCCESS_MESSAGES.EVENT_UPDATED || "Changes saved successfully!",
               );
-            } else {
+            } else if (savedImage) {
               // Saved, but the server did not take the new image: keep the old one, drop the unused upload.
               deleteImage(newImageUrl).catch((err) =>
                 console.warn("Unused image cleanup failed:", err),
               );
               toastAlert.error(
                 "Your changes were saved, but the new cover image was not applied. Please try uploading it again.",
+              );
+            } else {
+              // The answer does not say which image was saved: delete neither.
+              toastAlert.success(
+                SUCCESS_MESSAGES.EVENT_UPDATED || "Changes saved successfully!",
               );
             }
           } else {
@@ -167,7 +174,9 @@ export default function useEventSubmission(
       } catch (error) {
         console.error("[useEventSubmission] failed:", error?.message);
 
-        if (shouldRollbackImage && newImageUrl) {
+        // A timed-out or dropped request may still have saved the event.
+        const outcomeUnknown = ["ECONNABORTED", "ERR_NETWORK"].includes(error?.code);
+        if (shouldRollbackImage && newImageUrl && !outcomeUnknown) {
           await deleteImage(newImageUrl).catch(() => {});
         }
 

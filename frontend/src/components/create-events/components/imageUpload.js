@@ -28,10 +28,6 @@ export default function ImageUpload({
     onImageUpload(file, previewUrl);
   };
 
-  const handleClickUpload = () => {
-    fileInputRef.current?.click();
-  };
-
 
 const handleRemove = () => {
   console.log("[IMG-REMOVE] 1. ImageUpload.handleRemove", {
@@ -104,7 +100,6 @@ const handleRemove = () => {
             <label
               htmlFor="event-image"
               className="cursor-pointer text-green-400 hover:text-green-300"
-              onClick={handleClickUpload}
             >
               Click to upload image
             </label>
