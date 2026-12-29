@@ -10,6 +10,7 @@ import TicketingStep from "./formSteps/ticketingStep";
 import PaymentStep from "./formSteps/paymentStep";
 import NavigationButtons from "./components/navigationButtons";
 import toastAlert from "@/components/common/toast/toastAlert";
+import { validateStep as validateFields } from "./stepValidation";
 
 export default function CreateEventForm({
   formData,
@@ -23,6 +24,7 @@ export default function CreateEventForm({
   uploadProgress = 0, //grayed out
 }) {
   const [currentFormStep, setCurrentFormStep] = useState(1);
+  const [stepErrors, setStepErrors] = useState({});
 
   // 1. LOADING STATE
   // Since useEventForm now sets formData immediately upon data arrival,
@@ -40,6 +42,7 @@ export default function CreateEventForm({
 
   // 2. HELPERS
   const handleInputChange = (field, value) => {
+    setStepErrors((prev) => ({ ...prev, [field]: undefined }));
     onFormChange({ ...formData, [field]: value });
   };
 
@@ -105,6 +108,18 @@ export default function CreateEventForm({
   };
 
   const handleNext = () => {
+    const fieldErrors = validateFields(currentFormStep, formData, { isEditMode });
+    setStepErrors(fieldErrors);
+    const first = Object.keys(fieldErrors)[0];
+    if (first) {
+      toastAlert.error(fieldErrors[first]);
+      document.getElementById(first)?.focus();
+      return;
+    }
+    if (currentFormStep < 3) {
+      setCurrentFormStep((s) => s + 1);
+      return;
+    }
     const validationErrors = validateStep(currentFormStep);
     if (validationErrors.length > 0) {
       toastAlert.error(validationErrors[0]);
@@ -117,7 +132,7 @@ export default function CreateEventForm({
   const renderStep = () => {
     const commonProps = {
       formData,
-      errors,
+      errors: { ...errors, ...stepErrors },
       handleInputChange,
       isEditMode,
       isSubmitting,

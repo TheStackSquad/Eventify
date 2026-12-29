@@ -102,6 +102,9 @@ export default function BasicInfoStep({
         onImageUpload={handleImageUpload} // Pass it through correctly
         onRemoveImage={onRemoveImage}
       />
+      {errors.eventImage && (
+        <p role="alert" className="text-red-400 text-sm">{errors.eventImage}</p>
+      )}
     </div>
   );
 }
