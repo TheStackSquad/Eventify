@@ -47,7 +47,7 @@ export const handleImageUpload = async (imageFile, eventId = null) => {
       headers: {
         "Content-Type": "multipart/form-data",
       },
-      timeout: 30000, // 30 second timeout for uploads
+      timeout: 90000, // in dev the first upload also compiles the route
     });
 
     if (!response.data?.url) {

@@ -156,7 +156,7 @@ export default function useEventSubmission(
           }
         } else {
           setCurrentStep("Creating event...");
-          await createEventMutation.mutateAsync(finalPayload);
+          await createEventMutation.mutateAsync({ ...finalPayload, ticketTiers: finalPayload.tickets });
           shouldRollbackImage = false; // the event exists; keep its image
 
           // Success Sequence for Creation
