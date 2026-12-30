@@ -1,21 +1,28 @@
 # audit/suites/ord/checks-pricing.ps1
 # ORD-P: the server prices every order from its own tables. These checks recompute the expected fee, VAT, total and
-# Paystack fee independently (same constants as backend/pkg/models/order.go) and compare them with what the API
+# Paystack fee independently (the schedule in audit/docs/PRICING-SPEC.md) and compare them with what the API
 # returned and what the database stored. Tiers: 300000 / 1000000 / 500000 / 500001 kobo (see ord_seed.sql).
 
-function Get-OrdExpectedTotals([int64]$Sub) {
-    $mode = [MidpointRounding]::AwayFromZero          # Go's math.Round rounds halves away from zero
-    if ($Sub -le 500000) {
-        $fee = [int64][math]::Round([double]$Sub * 0.10, $mode)
-        $vat = [int64]0
+function Get-OrdExpectedTotals($Items) {
+    # The owner's schedule (December 2026), recomputed here in decimal so it shares no code with the server.
+    # $Items: one @(unit price in kobo, quantity) pair per order line.
+    $mode = [MidpointRounding]::AwayFromZero
+    $sub = [int64]0; $percent = [int64]0; $paid = $false
+    foreach ($item in $Items) {
+        $price = [int64]$item[0]; $qty = [int64]$item[1]
+        $sub += $price * $qty
+        if ($price -le 0) { continue }
+        $paid = $true
+        $rate = if ($price -lt 250000) { 0.10d } elseif ($price -lt 500000) { 0.085d } elseif ($price -lt 5000000) { 0.065d } else { 0.045d }
+        $each = [int64][math]::Round([decimal]$price * $rate, $mode)
+        if ($each -gt 1500000) { $each = [int64]1500000 }
+        $percent += $each * $qty
     }
-    else {
-        $fee = [int64][math]::Round(([double]$Sub * 0.07) + 5000, $mode)
-        $vat = [int64][math]::Round([double]$fee * 0.075, $mode)
-    }
-    $total = $Sub + $fee + $vat
-    $pf = [int64][math]::Round(([double]$total * 0.015) + 10000, $mode)
-    [pscustomobject]@{ Sub = $Sub; Fee = $fee; Vat = $vat; Total = $total; PaystackFee = $pf }
+    $fee = if ($paid) { [int64]($percent + 10000) } else { [int64]0 }   # N100 once per order with a paid ticket
+    $vat = [int64][math]::Round([decimal]$fee * 0.075d, $mode)
+    $total = $sub + $fee + $vat
+    $pf = [int64][math]::Round([decimal]$total * 0.015d + 10000d, $mode)
+    [pscustomobject]@{ Sub = $sub; Fee = $fee; Vat = $vat; Total = $total; PaystackFee = $pf }
 }
 
 function Test-OrdPricing($Ctx) {
@@ -34,12 +41,12 @@ function Test-OrdPricing($Ctx) {
     foreach ($c in $cases) {
         $n++
         $lines = @()
-        $sub = [int64]0
+        $priced = @()
         foreach ($l in $c.Lines) {
             $lines += , (New-OrdLine $Ctx $l[0] $l[1])
-            $sub += $Ctx.Tiers[$l[0]].PriceKobo * $l[1]
+            $priced += , @($Ctx.Tiers[$l[0]].PriceKobo, $l[1])
         }
-        $exp = Get-OrdExpectedTotals $sub
+        $exp = Get-OrdExpectedTotals $priced
         $r = Invoke-OrdInit $g (New-OrdBody $lines (New-OrdEmail "p$($c.Key)"))
         $ref = [string](Get-Prop $r.Json 'data.reference')
         $amt = Get-Prop $r.Json 'data.amount_kobo'
@@ -73,7 +80,7 @@ function Test-OrdPricing($Ctx) {
     if ($seen.ContainsKey('std1') -and $seen.ContainsKey('std2')) {
         $one = $seen['std1'].Order.FinalTotal
         $two = $seen['std2'].Order.FinalTotal
-        Add-Result 'ORD-P8.2' 'two 3,000 naira tickets: one order vs two orders' 'observation' "one order of 2 = $two; two orders of 1 = $(2 * $one)" 'INFO' 'The tier uses the order subtotal, so one larger order pays a lower rate than two small ones. Decide whether that is intended before changing the fee model (P2).'
+        Add-Result 'ORD-P8.2' 'two 3,000 naira tickets: one order vs two orders' 'observation' "one order of 2 = $two; two orders of 1 = $(2 * $one)" 'INFO' 'Expected: the N100 is charged once per order, so one order of two costs less than two orders of one.'
     }
 
     Test-OrdInvariants 'ORD-P99' 'stock, tickets, emails and totals still agree after the pricing checks'

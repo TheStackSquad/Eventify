@@ -291,6 +291,10 @@ publicEvents.Use(middleware.RateLimit(utils.PublicLimiter))
 		paymentRoutes.GET("/verify/:reference", orderHandler.VerifyPayment)
 	}
 
+	// Read-only price check, called whenever the cart changes: public limiter, not the write limiter.
+	router.OPTIONS("/api/orders/quote", func(c *gin.Context) { c.Status(http.StatusNoContent) })
+	router.POST("/api/orders/quote", middleware.RateLimit(utils.PublicLimiter), orderHandler.QuoteOrder)
+
 	orderRoutes := router.Group("/api/orders")
 	orderRoutes.OPTIONS("/initialize", func(c *gin.Context) { c.Status(http.StatusNoContent) })
 	orderRoutes.Use(middleware.RateLimit(utils.WriteLimiter))

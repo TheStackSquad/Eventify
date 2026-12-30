@@ -1,28 +1,18 @@
-//frontend/src/components/create-events/components/stepIndicator.js
+// frontend/src/components/create-events/components/stepIndicator.js
+
+const STEP_NAMES = ["Basics", "Date & place", "Tickets", "Payment"];
 
 export default function StepIndicator({ currentStep }) {
   return (
-    <div className="flex items-center justify-between mb-8">
-      {[1, 2, 3, 4].map((step) => (
-        <div key={step} className="flex items-center flex-1">
-          <div
-            className={`flex items-center justify-center w-10 h-10 rounded-full border-2 transition-all ${
-              currentStep >= step
-                ? "bg-green-600 border-green-600 text-white"
-                : "bg-gray-800 border-gray-600 text-gray-400"
-            }`}
-          >
-            {step}
-          </div>
-          {step < 4 && (
-            <div
-              className={`flex-1 h-1 mx-2 transition-all ${
-                currentStep > step ? "bg-green-600" : "bg-gray-700"
-              }`}
-            />
-          )}
-        </div>
+    <ol className="grid grid-cols-4 gap-2 mb-8" aria-label="Progress">
+      {STEP_NAMES.map((name, i) => (
+        <li key={name} aria-current={currentStep === i + 1 ? "step" : undefined}>
+          <div className={`h-1.5 rounded-full ${currentStep >= i + 1 ? "bg-green-500" : "bg-gray-700"}`} />
+          <p className={`mt-2 text-xs sm:text-sm ${currentStep === i + 1 ? "font-semibold text-white" : "text-gray-400"}`}>
+            {i + 1}. {name}
+          </p>
+        </li>
       ))}
-    </div>
+    </ol>
   );
 }

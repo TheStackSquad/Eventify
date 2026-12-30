@@ -43,10 +43,10 @@ func NewEventService(db *sqlx.DB, eventRepo repoevent.EventRepository) EventServ
 // EventUpdateDTO for partial updates remains exactly as you designed
 type EventUpdateDTO struct {
 	EventTitle       *string             `json:"eventTitle"`
-	EventDescription *string             `json:"description"`
+	EventDescription *string             `json:"eventDescription"`
 	Category         *string             `json:"category"`
 	EventType        *models.EventType   `json:"eventType"`
-	EventImageURL    *string             `json:"imageUrl"`
+	EventImageURL    *string             `json:"eventImage"`
 	VenueName        *string             `json:"venueName"`
 	VenueAddress     *string             `json:"venueAddress"`
 	City             *string             `json:"city"`

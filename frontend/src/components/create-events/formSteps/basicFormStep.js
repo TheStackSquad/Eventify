@@ -9,6 +9,7 @@ export default function BasicInfoStep({
   errors,
   handleInputChange,
   handleImageUpload,
+  onRemoveImage,
 }) {
   return (
     <div className="space-y-6">
@@ -99,11 +100,11 @@ export default function BasicInfoStep({
       <ImageUpload
         imagePreview={formData.eventImagePreview}
         onImageUpload={handleImageUpload} // Pass it through correctly
-        onRemoveImage={() => {
-          handleInputChange("eventImagePreview", "");
-          handleInputChange("eventImageFile", null);
-        }}
+        onRemoveImage={onRemoveImage}
       />
+      {errors.eventImage && (
+        <p role="alert" className="text-red-400 text-sm">{errors.eventImage}</p>
+      )}
     </div>
   );
 }

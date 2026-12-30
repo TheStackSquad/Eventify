@@ -29,6 +29,7 @@ var (
 	ErrPaymentGatewayUnavailable = errors.New("payment gateway unavailable")
 	ErrOrderNotFound             = errors.New("order not found")
 	ErrFreeOrderUnsupported      = errors.New("free tickets are not supported yet")
+	ErrPriceChanged = errors.New("price changed")
 )
 
 // INTERFACES
@@ -109,6 +110,11 @@ func (s *OrderServiceImpl) InitializePendingOrder(
 	// stock is reserved, until a free-ticket flow exists.
 	if pendingOrder.FinalTotal <= 0 {
 		return nil, "", ErrFreeOrderUnsupported
+	}
+
+	// Never charge an amount the buyer was not shown.
+	if req.ExpectedTotalKobo != nil && *req.ExpectedTotalKobo != pendingOrder.FinalTotal {
+		return nil, "", ErrPriceChanged
 	}
 
 	// 3. ORDER PREPARATION

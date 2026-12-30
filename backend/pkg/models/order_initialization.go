@@ -28,6 +28,7 @@ type OrderInitializationRequest struct {
 	Items     []OrderInitializationItem     `json:"items" binding:"required,min=1,dive"`
 	UserID    *uuid.UUID                    `json:"userId,omitempty"`
 	IdempotencyKey string `json:"-"` // set from the Idempotency-Key header, never from the body
+	ExpectedTotalKobo *int64 `json:"expectedTotalKobo,omitempty"` // what the buyer was shown
 }
 
 type OrderInitializationItem struct {

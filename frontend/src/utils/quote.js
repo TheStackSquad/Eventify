@@ -84,6 +84,14 @@ export function parseQuote(envelope) {
       sums[to] += line[from];
   }
 
+  // Fees that belong to the whole order (the N100 and its VAT), not to any line.
+  const orderFee = quote.orderFeeKobo ?? 0;
+  const orderVat = quote.orderVatKobo ?? 0;
+  if (!isKobo(orderFee) || !isKobo(orderVat)) return bad("The order fee is not a whole number of kobo.");
+  sums.serviceFeeKobo += orderFee;
+  sums.vatKobo += orderVat;
+  sums.totalKobo += orderFee + orderVat;
+
   for (const field of TOTAL_FIELDS) {
     if (quote[field] !== sums[field])
       return bad(`${field} does not match the sum of the lines.`);

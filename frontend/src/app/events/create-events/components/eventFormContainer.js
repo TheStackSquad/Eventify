@@ -1,4 +1,6 @@
 // frontend/src/app/events/create-events/components/eventFormContainer.js
+
+
 "use client";
 
 import React, { useEffect } from "react";
@@ -7,6 +9,8 @@ import { motion } from "framer-motion";
 import { AlertCircle } from "lucide-react";
 import { useAuth } from "@/utils/hooks/useAuth";
 import useEventForm from "@/app/events/create-events/hooks/useEventForm";
+import { prepareImageFile } from "@/utils/prepareImage";
+import toastAlert from "@/components/common/toast/toastAlert";
 import useEventSubmission from "@/app/events/create-events/hooks/useEventSubmission";
 import CreateEventForm from "@/components/create-events/create";
 import LoadingSpinner from "@/components/common/loading/loadingSpinner";
@@ -19,6 +23,7 @@ export default function EventFormContainer({ eventId = null }) {
   const router = useRouter();
   const { user, authLoading } = useAuth();
   console.log("EventFormContainer received eventId:", eventId);
+
   // Event form hook
   const {
     formData,
@@ -56,7 +61,6 @@ export default function EventFormContainer({ eventId = null }) {
     ) {
       console.group("💰 Price Verification - Edit Mode");
 
-      // Compare stable initial data (from DB, already in Naira) with current form data
       const dbTicket = stableInitialData?.tickets?.[0];
       const formTicket = formData?.tickets?.[0];
 
@@ -83,7 +87,6 @@ export default function EventFormContainer({ eventId = null }) {
           }).format(formTicket.price || 0),
         );
 
-        // Validation check - prices should match since no conversion needed
         const pricesMatch = dbTicket.price === formTicket.price;
 
         if (pricesMatch) {
@@ -116,7 +119,6 @@ export default function EventFormContainer({ eventId = null }) {
         console.log("💾 Data from Backend (Naira):", stableInitialData);
         console.log("📋 Current Form Data (Naira):", formData);
 
-        // Compare data
         if (stableInitialData && formData) {
           console.log("🔍 Data Comparison:", {
             dbTitle: stableInitialData.eventTitle,
@@ -128,7 +130,6 @@ export default function EventFormContainer({ eventId = null }) {
           });
         }
 
-        // Ticket details (all prices in Naira)
         if (formData?.tickets?.length > 0) {
           console.log("🎫 Tickets Configuration (Prices in Naira):");
           console.table(
@@ -151,7 +152,6 @@ export default function EventFormContainer({ eventId = null }) {
         console.log("✨ Creating New Event");
         console.log("📋 Current Form Data:", formData);
 
-        // Create mode ticket prices
         if (formData?.tickets?.length > 0) {
           console.log("🎫 Initial Tickets (Create Mode):");
           formData.tickets.forEach((t, i) => {
@@ -213,22 +213,47 @@ export default function EventFormContainer({ eventId = null }) {
   }
 
   // Event handlers
-  const handleImageUpload = (file, previewUrl) => {
-    if (process.env.NODE_ENV === "development") {
-      console.log("📸 Image uploaded:", {
-        fileName: file.name,
-        fileSize: `${(file.size / 1024).toFixed(2)} KB`,
-        previewUrl: previewUrl.substring(0, 50) + "...",
-        userId: user.id,
-      });
+  const handleImageUpload = async (file, previewUrl) => {
+    // ImageUpload made a preview of the original; we show the file that will really be uploaded.
+    if (previewUrl?.startsWith("blob:")) URL.revokeObjectURL(previewUrl);
+    const result = await prepareImageFile(file);
+    if (!result.ok) {
+      toastAlert.error(result.message);
+      return;
     }
-
-    handleFormChange({
-      ...formData,
-      eventImageFile: file,
-      eventImagePreview: previewUrl,
+    const preview = URL.createObjectURL(result.file);
+    handleFormChange((prev) => {
+      if (prev.eventImagePreview?.startsWith("blob:")) URL.revokeObjectURL(prev.eventImagePreview);
+      return { ...prev, eventImageFile: result.file, eventImagePreview: preview };
     });
   };
+
+const handleRemoveImage = () => {
+  console.log("[IMG-REMOVE] 4. Container.handleRemoveImage START", {
+    eventImage: formData?.eventImage,
+    eventImageFile: formData?.eventImageFile,
+    eventImagePreview: formData?.eventImagePreview,
+  });
+
+  if (formData?.eventImagePreview?.startsWith("blob:")) {
+    URL.revokeObjectURL(formData.eventImagePreview);
+  }
+
+  handleFormChange((prev) => {
+    const next = {
+      ...prev,
+      eventImage: null,
+      eventImageFile: null,
+      eventImagePreview: "",
+    };
+    console.log("[IMG-REMOVE] 5. Container updater next state", {
+      eventImage: next.eventImage,
+      eventImageFile: next.eventImageFile,
+      eventImagePreview: next.eventImagePreview,
+    });
+    return next;
+  });
+};
 
   const handleFormSubmitClick = () => {
     if (process.env.NODE_ENV === "development") {
@@ -238,7 +263,6 @@ export default function EventFormContainer({ eventId = null }) {
       console.log("💰 Currency: Prices in Naira (no client conversion needed)");
       console.log("📤 Form Data:", formData);
 
-      // Log ticket data for submission (prices in Naira)
       if (formData?.tickets?.length > 0) {
         console.log("🎫 Tickets being submitted (Naira):");
         console.table(
@@ -303,6 +327,7 @@ export default function EventFormContainer({ eventId = null }) {
             errors={errors}
             onFormChange={handleFormChange}
             onImageUpload={handleImageUpload}
+            onRemoveImage={handleRemoveImage}
             onSubmit={handleFormSubmitClick}
             onBack={handleBack}
             onCancel={handleCancel}

@@ -4,7 +4,7 @@
 
 import { Lock, BadgeCheck, MailCheck, ShieldCheck } from "lucide-react";
 
-// ---- Copy: edit freely. Confirm GUARANTEE matches your real refund policy. ----
+// ---- Copy: edit freely. ----
 const TRUST_POINTS = [
   {
     icon: Lock,
@@ -22,7 +22,6 @@ const TRUST_POINTS = [
     text: "Tickets and receipt land in your inbox right after payment.",
   },
 ];
-const GUARANTEE = "Event cancelled? You’re covered by our refund policy.";
 
 const LOGO_DIR = "/img/finteck-logo";
 const PARTNERS = [
@@ -77,10 +76,6 @@ export default function SecureCheckoutPanel({
           </li>
         ))}
       </ul>
-
-      <p className="mt-5 rounded-lg bg-green-50 px-3 py-2.5 text-xs font-medium text-green-900">
-        {GUARANTEE}
-      </p>
 
       <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-gray-100 pt-5">
         <span className="text-xs text-gray-500">Pay with</span>

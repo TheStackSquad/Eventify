@@ -28,15 +28,25 @@ export default function ImageUpload({
     onImageUpload(file, previewUrl);
   };
 
-  const handleClickUpload = () => {
-    fileInputRef.current?.click();
-  };
 
-  const handleRemove = () => {
-    if (typeof onRemoveImage === "function") {
-      onRemoveImage();
-    }
-  };
+const handleRemove = () => {
+  console.log("[IMG-REMOVE] 1. ImageUpload.handleRemove", {
+    typeofProp: typeof onRemoveImage,
+    hasInputRef: !!fileInputRef.current,
+    inputValueBefore: fileInputRef.current?.value,
+  });
+
+  if (fileInputRef.current) {
+    fileInputRef.current.value = "";
+  }
+
+  if (typeof onRemoveImage === "function") {
+    onRemoveImage();
+  } else {
+    console.warn("[IMG-REMOVE] onRemoveImage is NOT a function");
+  }
+};
+
 
   return (
     <div>
@@ -90,7 +100,6 @@ export default function ImageUpload({
             <label
               htmlFor="event-image"
               className="cursor-pointer text-green-400 hover:text-green-300"
-              onClick={handleClickUpload}
             >
               Click to upload image
             </label>
