@@ -61,7 +61,7 @@ services:
       FRONTEND_BASE_URL: http://localhost:3000
       PAYSTACK_SECRET_KEY: sk_test_local_loadtest_only
       PAYSTACK_BASE_URL: http://stub:9099
-      TICKET_SIGNING_SECRET: loadtest-ticket-secret
+      TICKET_SIGNING_SECRET: loadtest-ticket-secret-for-the-rig-only
       LOG_LEVEL: info
       RSA_PRIVATE_KEY: ${RSA_PRIVATE_KEY}
       RSA_PUBLIC_KEY: ${RSA_PUBLIC_KEY}
