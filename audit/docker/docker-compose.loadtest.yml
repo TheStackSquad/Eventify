@@ -7,7 +7,7 @@ services:
     environment: { POSTGRES_USER: loadtest, POSTGRES_PASSWORD: loadtest, POSTGRES_DB: eventify_loadtest }
     command: ["postgres","-c","max_connections=100","-c","shared_preload_libraries=pg_stat_statements",
               "-c","pg_stat_statements.track=all","-c","log_min_duration_statement=250"]
-    ports: ["${RIG_DB_PORT:-55432}:5432"]
+    ports: ["127.0.0.1:${RIG_DB_PORT:-55432}:5432"]
     volumes: ["./schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro"]
     deploy: { resources: { limits: { cpus: "${DB_CPUS:-1.0}", memory: "${DB_MEM:-1g}" } } }
     healthcheck:
@@ -44,7 +44,7 @@ services:
 
   mailpit:
     image: axllent/mailpit
-    ports: ["8025:8025", "1025:1025"]
+    ports: ["127.0.0.1:8025:8025", "127.0.0.1:1025:1025"]
 
   backend:
     build: { context: ../../backend, dockerfile: dockerfile }
@@ -72,5 +72,5 @@ services:
       FROM_EMAIL: "Eventify Tickets <tickets@eventify.test>"
       ADMIN_ALERT_EMAIL: alerts@eventify.test
       SUBSCRIPTION_WORKER_INTERVAL: 20s
-    ports: ["8081:8081"]
+    ports: ["127.0.0.1:8081:8081"]
     deploy: { resources: { limits: { cpus: "${BACKEND_CPUS:-1.0}", memory: "${BACKEND_MEM:-1g}" } } }

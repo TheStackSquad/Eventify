@@ -65,3 +65,10 @@ How Bandhit runs in each place and which setting does what. This file lists sett
 2. API: COOKIE_SECURE=true, COOKIE_SAMESITE=lax, COOKIE_DOMAIN=.DOMAIN, CLIENT_IP_HEADER=X-Real-IP, CORS_ALLOWED_ORIGINS=https://app.DOMAIN, no PROXY_SHARED_SECRET.
 3. Frontend: NEXT_PUBLIC_API_URL=https://api.DOMAIN, no proxy path.
 4. Verify the email sender domains, then switch Paystack to live keys.
+## Docker
+
+- Production uses one Docker file from this repo: backend/dockerfile, which Railway builds the API from. Vercel builds the site itself.
+- docker-compose.yml (root) is a throwaway local stack: Postgres 18 on 127.0.0.1:5433, the baseline schema plus every migration (docker compose run --rm migrate) and Mailpit. Set DEV_DB_PASSWORD first. Day to day, run Go and Next natively; the dev database is the Windows PostgreSQL service on port 5432.
+- audit/docker/docker-compose.loadtest.yml is the audit rig: its own database on RIG_DB_PORT, the API on 8081, Mailpit and the Paystack stub. The suites start it through audit/runner/run-matrix.ps1. All its ports are bound to 127.0.0.1; a rig that is already running keeps its old bindings until it is recreated.
+- frontend/Dockerfile builds the site for prod-like checks only.
+- The old Makefile, README.docker.md, MIGRATION.md, docker-command.txt, postgres/init.sql and the dev and prod compose files were removed in December 2026: they described a stack nothing used. They remain in git history.
