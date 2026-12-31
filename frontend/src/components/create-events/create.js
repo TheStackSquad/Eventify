@@ -50,63 +50,14 @@ export default function CreateEventForm({
     const updatedTickets = [...(formData.tickets || [])];
     // Ensure numeric fields are cast correctly if they come from input strings
     const finalValue =
-      field === "price" || field === "quantity" ? Number(value) : value;
+      (field === "price" || field === "quantity") && value !== "" ? Number(value) : value;
 
     updatedTickets[index] = { ...updatedTickets[index], [field]: finalValue };
+    setStepErrors((prev) => ({ ...prev, [`ticket_${index}_${field}`]: undefined }));
     onFormChange({ ...formData, tickets: updatedTickets });
   };
 
-  // 3. STEP VALIDATION
-  const validateStep = (step) => {
-    const validationErrors = [];
-
-    switch (step) {
-      case 1:
-        if (!formData.eventTitle?.trim())
-          validationErrors.push("Event title is required");
-        if (!formData.category)
-          validationErrors.push("Please select a category");
-        if (
-          !formData.eventImage &&
-          !formData.eventImagePreview &&
-          !formData.eventImageFile
-        ) {
-          validationErrors.push("Please upload an event image");
-        }
-        break;
-
-      case 2:
-        if (!formData.startDate)
-          validationErrors.push("Start date is required");
-        if (formData.eventType === "physical" && !formData.venueName?.trim()) {
-          validationErrors.push("Venue name is required");
-        }
-        if (formData.eventType === "virtual" && !formData.meetingLink?.trim()) {
-          validationErrors.push("Meeting link is required");
-        }
-        break;
-
-      case 3:
-        if (!formData.tickets || formData.tickets.length === 0) {
-          validationErrors.push("At least one ticket tier is required");
-        } else {
-          formData.tickets.forEach((ticket, i) => {
-            if (!ticket.tierName?.trim())
-              validationErrors.push(`Ticket ${i + 1}: Name required`);
-            if (Number(ticket.quantity) <= 0)
-              validationErrors.push(
-                `Ticket ${i + 1}: Quantity must be greater than 0`,
-              );
-          });
-        }
-        break;
-      default:
-        break;
-    }
-
-    return validationErrors;
-  };
-
+  // 3. STEP VALIDATION (rules live in stepValidation.js)
   const handleNext = () => {
     const fieldErrors = validateFields(currentFormStep, formData, { isEditMode });
     setStepErrors(fieldErrors);
@@ -114,15 +65,6 @@ export default function CreateEventForm({
     if (first) {
       toastAlert.error(fieldErrors[first]);
       document.getElementById(first)?.focus();
-      return;
-    }
-    if (currentFormStep < 3) {
-      setCurrentFormStep((s) => s + 1);
-      return;
-    }
-    const validationErrors = validateStep(currentFormStep);
-    if (validationErrors.length > 0) {
-      toastAlert.error(validationErrors[0]);
       return;
     }
     setCurrentFormStep((s) => Math.min(4, s + 1));
@@ -158,8 +100,8 @@ export default function CreateEventForm({
                   {
                     id: `temp-${Date.now()}`,
                     tierName: "",
-                    price: 0,
-                    quantity: 0,
+                    price: "",
+                    quantity: "",
                     soldCount: 0,
                   },
                 ],

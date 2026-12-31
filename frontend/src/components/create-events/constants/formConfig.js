@@ -36,8 +36,8 @@ export const INITIAL_FORM_DATA = {
     {
       id: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(),
       tierName: "General Admission",
-      price: 0,
-      quantity: 10,
+      price: "",
+      quantity: "",
       soldCount: 0,
       isFree: false,
       description: "",

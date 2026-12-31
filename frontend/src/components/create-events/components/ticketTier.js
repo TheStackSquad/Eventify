@@ -61,7 +61,7 @@ export default function TicketTier({
 
       {/* Tier Header */}
       <div className="flex items-center justify-between mb-4">
-        <h4 className="text-lg font-semibold text-white">Tier {index + 1}</h4>
+        <h4 className="text-lg font-semibold text-white">Ticket type {index + 1}</h4>
         {ticketLocked && (
           <span className="flex items-center gap-1.5 text-xs text-amber-400 bg-amber-400/10 px-2.5 py-1 rounded-full">
             <svg
@@ -84,7 +84,8 @@ export default function TicketTier({
       <div className="space-y-4">
         {/* Tier Name */}
         {createInputField({
-          label: "Tier Name",
+          label: "Ticket name",
+          id: `ticket_${index}_tierName`,
           type: "text",
           name: `tierName_${index}`,
           value: ticket.tierName || "",
@@ -100,7 +101,8 @@ export default function TicketTier({
           {/* Price Field with ₦ Symbol */}
           <div>
             {createInputField({
-              label: "Price",
+              label: "Price per ticket",
+              id: `ticket_${index}_price`,
               type: "number",
               name: `price_${index}`,
               value: ticket.price || "", // Should be 5000 (naira)
@@ -115,10 +117,10 @@ export default function TicketTier({
               },
               placeholder: "5000",
               prefix: "₦", // Naira symbol
-              description: `${formatPrice(ticket.price)}`,
+              description: ticket.price ? formatPrice(ticket.price) : "At least ₦100",
               error: errors[`ticket_${index}_price`],
               required: true,
-              min: "0",
+              min: "100",
               step: "0.01",
               disabled: ticketLocked,
             })}
@@ -127,7 +129,8 @@ export default function TicketTier({
           {/* Quantity Field: stays editable on a locked tier, never below what is sold */}
           <div>
             {createInputField({
-              label: "Quantity",
+              label: "Number of tickets",
+              id: `ticket_${index}_quantity`,
               type: "number",
               name: `quantity_${index}`,
               value: ticket.quantity || "",

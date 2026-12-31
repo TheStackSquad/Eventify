@@ -31,5 +31,29 @@ export function validateStep(step, data, { isEditMode = false, now = Date.now() 
       need("state", "Enter the state.");
     }
   }
+  if (step === 3) {
+    const tickets = data.tickets ?? [];
+    if (!tickets.length) errors.tickets = "Add at least one ticket type.";
+    if (tickets.length > 10) errors.tickets = "Use 10 ticket types or fewer.";
+    const names = new Set();
+    tickets.forEach((ticket, i) => {
+      const sold = ticket.soldCount || 0;
+      const name = String(ticket.tierName ?? "").trim().toLowerCase();
+      const price = Number(ticket.price);
+      const quantity = Number(ticket.quantity);
+      if (!name) errors[`ticket_${i}_tierName`] = "Name this ticket type.";
+      else if (names.has(name)) errors[`ticket_${i}_tierName`] = "Each ticket type needs its own name.";
+      names.add(name);
+      // A sold ticket type keeps its price: the server refuses changes, so it is not checked again.
+      if (!sold) {
+        if (ticket.price === "" || ticket.price == null) errors[`ticket_${i}_price`] = "Enter a price.";
+        else if (!(price >= 100)) errors[`ticket_${i}_price`] = "The lowest price is ₦100. Free tickets are coming later.";
+        else if (price > 5000000) errors[`ticket_${i}_price`] = "The highest price is ₦5,000,000.";
+      }
+      if (!Number.isInteger(quantity) || quantity < 1) errors[`ticket_${i}_quantity`] = "Enter how many tickets, at least 1.";
+      else if (quantity < sold) errors[`ticket_${i}_quantity`] = `${sold} are already sold.`;
+      else if (quantity > 30000) errors[`ticket_${i}_quantity`] = "The limit is 30,000.";
+    });
+  }
   return errors;
 }

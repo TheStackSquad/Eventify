@@ -17,11 +17,12 @@ export default function TicketingStep({
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h3 className="text-2xl font-bold text-white">Ticket Tiers</h3>
+        <h3 className="text-2xl font-bold text-white">Tickets</h3>
         <button
           type="button"
           onClick={addTicketTier}
-          className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium transition-colors flex items-center gap-2"
+          disabled={tickets.length >= 10}
+          className="disabled:opacity-50 disabled:cursor-not-allowed px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium transition-colors flex items-center gap-2"
         >
           <svg
             className="w-5 h-5"
@@ -36,7 +37,7 @@ export default function TicketingStep({
               d="M12 4v16m8-8H4"
             />
           </svg>
-          Add Tier
+          Add ticket type
         </button>
       </div>
 
