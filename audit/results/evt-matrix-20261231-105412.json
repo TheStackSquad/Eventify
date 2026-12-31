@@ -1,0 +1,916 @@
+{
+  "run": {
+    "suite": "EVT",
+    "mode": "rig",
+    "generated": "2026-12-31T10:54:13.0993270Z",
+    "milestone": "M1",
+    "commit": "2c436a1",
+    "branch": "desh/evt-m2a",
+    "uncommittedPaths": 1,
+    "migrationVersion": "26",
+    "waived": "none",
+    "planned": "M2: 17; M3: 1"
+  },
+  "counts": {
+    "INFO": 22,
+    "PASS": 90
+  },
+  "results": [
+    {
+      "Id": "S0",
+      "Name": "rig settings read from the compose file",
+      "Expected": "db, backend, signing key, stub",
+      "Actual": "db:55433 backend:8081 stub:http://localhost:9099 worker:20s",
+      "Outcome": "INFO",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-A1",
+      "Name": "rig backend reachable",
+      "Expected": "200 on /health",
+      "Actual": "200",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-A0",
+      "Name": "audit accounts were missing and have been created",
+      "Expected": "accounts exist",
+      "Actual": "audit_vendor@example.com, audit_vendor2@example.com",
+      "Outcome": "INFO",
+      "Note": "The rig database had been rebuilt."
+    },
+    {
+      "Id": "EVT-A2",
+      "Name": "organizer A session works",
+      "Expected": "200 on /auth/me",
+      "Actual": "200",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-A3",
+      "Name": "organizer B session works",
+      "Expected": "200 on /auth/me",
+      "Actual": "200",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-A4",
+      "Name": "the two organizers are different users",
+      "Expected": "two distinct ids",
+      "Actual": "distinct",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-S1",
+      "Name": "the tables the event path needs exist",
+      "Expected": "3 tables",
+      "Actual": "3 tables",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-S2",
+      "Name": "venue_name, city and state accept NULL (virtual events have no venue)",
+      "Expected": "0 NOT NULL columns",
+      "Actual": "0 NOT NULL",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-S3",
+      "Name": "event_slug is unique",
+      "Expected": ">= 1 unique index",
+      "Actual": "2",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-S3b",
+      "Name": "the slug index also covers soft-deleted events",
+      "Expected": "observation",
+      "Actual": "a deleted event keeps its slug reserved",
+      "Outcome": "INFO",
+      "Note": "D4: the slug rule (title plus a random suffix, never regenerated) is part of the M2 contract."
+    },
+    {
+      "Id": "EVT-S4",
+      "Name": "a tier name is unique within its event (case-insensitive)",
+      "Expected": ">= 1 unique index",
+      "Actual": "0",
+      "Outcome": "INFO",
+      "Note": "planned for M2 (EV-N2): not built yet, so this is today's behaviour"
+    },
+    {
+      "Id": "EVT-S5",
+      "Name": "events has a version column (optimistic concurrency)",
+      "Expected": "1 column",
+      "Actual": "0",
+      "Outcome": "INFO",
+      "Note": "planned for M2 (D9): not built yet, so this is today's behaviour"
+    },
+    {
+      "Id": "EVT-S6",
+      "Name": "events has a status column (draft, published, cancelled)",
+      "Expected": "1 column",
+      "Actual": "0",
+      "Outcome": "INFO",
+      "Note": "planned for M3 (EV-N3): not built yet, so this is today's behaviour"
+    },
+    {
+      "Id": "EVT-S7",
+      "Name": "ticket_tiers stock CHECK constraints present",
+      "Expected": "3",
+      "Actual": "3",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C1.1",
+      "Name": "a paid event with two tiers is created",
+      "Expected": "201 with data.eventId and data.slug",
+      "Actual": "201 4d397acc-9242-4b65-9d44-41a5454881ff",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C1.2",
+      "Name": "the event is stored for the logged-in organizer with a slug",
+      "Expected": "organizer = session user, title, slug, not deleted",
+      "Actual": "organizer match=True, slug=audit-evt-happy-94221111-3ec50f, deleted=False",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C1.3",
+      "Name": "both tiers are stored at the right kobo price, nothing sold, all available",
+      "Expected": "Early Bird 700000 x50, General Admission 750000 x100, sold 0",
+      "Actual": "Early Bird=700000x50 sold 0; General Admission=750000x100 sold 0",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C1.4",
+      "Name": "18:00 at +01:00 is stored as 17:00 UTC",
+      "Expected": "2027-01-30T17:00:00",
+      "Actual": "2027-01-30T17:00:00",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C1.5",
+      "Name": "the public event page returns the event",
+      "Expected": "200, body has the title and a tier name",
+      "Actual": "200",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C1.6",
+      "Name": "the owner read returns the event",
+      "Expected": "200",
+      "Actual": "200",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C2.1",
+      "Name": "a missing title is rejected",
+      "Expected": "4xx and nothing written",
+      "Actual": "400, +0 events, +0 tiers",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C2.2",
+      "Name": "a missing description is rejected",
+      "Expected": "4xx and nothing written",
+      "Actual": "400, +0 events, +0 tiers",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C2.3",
+      "Name": "an unknown event type is rejected",
+      "Expected": "4xx and nothing written",
+      "Actual": "400, +0 events, +0 tiers",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C2.4",
+      "Name": "an event with no ticket tiers is rejected",
+      "Expected": "4xx and nothing written",
+      "Actual": "400, +0 events, +0 tiers",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C2.5",
+      "Name": "a tier with no name is rejected",
+      "Expected": "4xx and nothing written",
+      "Actual": "400, +0 events, +0 tiers",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C2.6",
+      "Name": "a tier with quantity 0 is rejected",
+      "Expected": "4xx and nothing written",
+      "Actual": "400, +0 events, +0 tiers",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C2.7",
+      "Name": "a tier with a negative price is rejected",
+      "Expected": "4xx and nothing written",
+      "Actual": "400, +0 events, +0 tiers",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C2.8",
+      "Name": "a start date in the past is a 4xx, not a 500",
+      "Expected": "4xx and nothing written",
+      "Actual": "400, +0 events, +0 tiers",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C2.9",
+      "Name": "an end date before the start date is a 4xx, not a 500",
+      "Expected": "4xx and nothing written",
+      "Actual": "400, +0 events, +0 tiers",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C2.10",
+      "Name": "a physical event without a venue name is a 4xx, not a 500",
+      "Expected": "4xx and nothing written",
+      "Actual": "400, +0 events, +0 tiers",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C2.11",
+      "Name": "a virtual event without a meeting link is a 4xx, not a 500",
+      "Expected": "4xx and nothing written",
+      "Actual": "400, +0 events, +0 tiers",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C2.12",
+      "Name": "a missing cover image is rejected",
+      "Expected": "4xx and nothing written",
+      "Actual": "400, +0 events, +0 tiers",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C2.13",
+      "Name": "malformed JSON is rejected",
+      "Expected": "4xx and nothing written",
+      "Actual": "400, +0 events, +0 tiers",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C2.14",
+      "Name": "a physical event without a city is a 4xx, not a 500",
+      "Expected": "4xx and nothing written",
+      "Actual": "400, +0 events, +0 tiers",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C2.15",
+      "Name": "a physical event without a state is a 4xx, not a 500",
+      "Expected": "4xx and nothing written",
+      "Actual": "400, +0 events, +0 tiers",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C3.1",
+      "Name": "creating without a session is refused",
+      "Expected": "401",
+      "Actual": "401",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C3.2",
+      "Name": "creating with a session but no CSRF token is refused",
+      "Expected": "403",
+      "Actual": "403",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C4.1",
+      "Name": "a virtual event can be created without a venue",
+      "Expected": "201 and one new event",
+      "Actual": "201, +1 events",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C4.2",
+      "Name": "a failed create never shows database internals to the client",
+      "Expected": "no SQL text in the response",
+      "Actual": "clean",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C4.3",
+      "Name": "a virtual event (no venue stored) can be read on the public page and by its owner",
+      "Expected": "200 and 200",
+      "Actual": "200 and 200",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C5.1",
+      "Name": "a create that carries server-owned fields still succeeds",
+      "Expected": "201 with an event id",
+      "Actual": "201 3f12da6f-3bb6-4933-b030-08173702cd9f",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C5.2",
+      "Name": "organizer, id, slug and deleted flag come from the server, not the request",
+      "Expected": "organizer = session user (not B), new id, own slug, not deleted",
+      "Actual": "organizer A=True, id kept=False, slug=audit-evt-owned-e245f8e7-b74145, deleted=False",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C5.3",
+      "Name": "sold and available on a new tier come from the server",
+      "Expected": "sold 0, available 20",
+      "Actual": "sold 0, available 20",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C6.1",
+      "Name": "two events with the same title both get created, with different slugs",
+      "Expected": "201 and 201, slugs differ",
+      "Actual": "201 and 201, slugs: 'audit-evt-dup-b4dbe334-787c89' / 'audit-evt-dup-b4dbe334-92aa5c'",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C7.1",
+      "Name": "naira prices with kobo (19.99, 1.15, 8.20) are stored exactly",
+      "Expected": "P1=1999 P2=115 P3=820",
+      "Actual": "P1=1999 P2=115 P3=820",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C8.1",
+      "Name": "a free tier (price 0) can be created",
+      "Expected": "201 and price_kobo 0",
+      "Actual": "201",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C9.1",
+      "Name": "a title over 120 characters is rejected",
+      "Expected": "4xx and nothing written",
+      "Actual": "400, +0 events, +0 tiers",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C9.2",
+      "Name": "a tier name over 100 characters is rejected, not a 500",
+      "Expected": "4xx and nothing written",
+      "Actual": "400, +0 events, +0 tiers",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C9.3",
+      "Name": "a tier description over 255 characters is rejected, not a 500",
+      "Expected": "4xx and nothing written",
+      "Actual": "400, +0 events, +0 tiers",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C9.4",
+      "Name": "an image URL over 255 characters is rejected, not a 500",
+      "Expected": "4xx and nothing written",
+      "Actual": "400, +0 events, +0 tiers",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C9.5",
+      "Name": "more than 10 tiers are rejected",
+      "Expected": "4xx and nothing written",
+      "Actual": "400, +0 events, +0 tiers",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C9.6",
+      "Name": "a tier quantity above 30,000 is rejected",
+      "Expected": "4xx and nothing written",
+      "Actual": "400, +0 events, +0 tiers",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C9.7",
+      "Name": "a price above the N5,000,000 maximum (30,000,000 naira) is rejected",
+      "Expected": "4xx and nothing written",
+      "Actual": "400, +0 events, +0 tiers",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C9.8",
+      "Name": "more than 10 tags are rejected",
+      "Expected": "4xx and nothing written",
+      "Actual": "400, +0 events, +0 tiers",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C9.9",
+      "Name": "a description over 5000 characters is rejected",
+      "Expected": "4xx and nothing written",
+      "Actual": "400, +0 events, +0 tiers",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C9.10",
+      "Name": "an event longer than 90 days is rejected",
+      "Expected": "4xx and nothing written",
+      "Actual": "400, +0 events, +0 tiers",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C9.11",
+      "Name": "maxAttendees below the total tier capacity is rejected",
+      "Expected": "4xx and nothing written",
+      "Actual": "400, +0 events, +0 tiers",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C9.12",
+      "Name": "a tier insert that fails leaves no half-created event behind",
+      "Expected": "+0 events, +0 tiers",
+      "Actual": "+0 events, +0 tiers",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C10.1",
+      "Name": "an http:// cover image URL is rejected",
+      "Expected": "4xx and nothing written",
+      "Actual": "400, +0 events, +0 tiers",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C10.2",
+      "Name": "a javascript: cover image URL is rejected",
+      "Expected": "4xx and nothing written",
+      "Actual": "400, +0 events, +0 tiers",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C11.1",
+      "Name": "an error body has code, message, errors (field problems) and requestId",
+      "Expected": "all four",
+      "Actual": "{\"code\":\"INVALID_INPUT\",\"errors\":{\"eventTitle\":\"This field is required.\"},\"message\":\"Invalid request data\",\"requestId\":\"",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C11.3",
+      "Name": "the keys of errors are JSON paths (eventTitle), not Go field names (EventTitle)",
+      "Expected": "eventTitle",
+      "Actual": "eventTitle",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C11.2",
+      "Name": "an error body never carries the internal error text",
+      "Expected": "no \"error\" field",
+      "Actual": "clean",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-C12.1",
+      "Name": "the same create twice with one Idempotency-Key returns the same event (201, then a 200 replay) and makes one event",
+      "Expected": "201 then 200, same eventId, +1 event",
+      "Actual": "201 then 201, same event=False, +2 events",
+      "Outcome": "INFO",
+      "Note": "planned for M2 (D7): not built yet, so this is today's behaviour"
+    },
+    {
+      "Id": "EVT-C13.1",
+      "Name": "the legacy key \"tickets\" (what prepareEventPayload sends) is accepted until M3",
+      "Expected": "201",
+      "Actual": "400",
+      "Outcome": "INFO",
+      "Note": "planned for M2 (E3): not built yet, so this is today's behaviour"
+    },
+    {
+      "Id": "EVT-C99",
+      "Name": "every AUDIT-EVT event has tiers, consistent stock and an existing organizer",
+      "Expected": "no violations",
+      "Actual": "none",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-U0.2",
+      "Name": "the owner read lists tiers with id, name, price and capacity, so updates can reuse their keys",
+      "Expected": "all four found",
+      "Actual": "Id=id Name=tierName Description=description Price=price Capacity=quantity Sold=soldCount Available=available",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-U0.1",
+      "Name": "the owner can update the event (route and verb found)",
+      "Expected": "200 via PUT",
+      "Actual": "200 via PUT",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-U1.1",
+      "Name": "an edit that sends sold=0 and available=capacity does not reopen what was sold",
+      "Expected": "sold 2, available 98",
+      "Actual": "status 200; sold 2, available 98",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-U1.2",
+      "Name": "a new tier starts with nothing sold, whatever the request says",
+      "Expected": "sold 0, available 30",
+      "Actual": "status 200; sold 0, available 30",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-U2.1",
+      "Name": "capacity below what was sold: nothing changed",
+      "Expected": "state identical to before",
+      "Actual": "identical",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-U2.1b",
+      "Name": "capacity below what was sold: answered with 409",
+      "Expected": "409",
+      "Actual": "500",
+      "Outcome": "INFO",
+      "Note": "planned for M2 (D3): not built yet, so this is today's behaviour"
+    },
+    {
+      "Id": "EVT-U2.2",
+      "Name": "a price change on a tier that has sales: nothing changed",
+      "Expected": "state identical to before",
+      "Actual": "identical",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-U2.2b",
+      "Name": "a price change on a tier that has sales: answered with 409",
+      "Expected": "409",
+      "Actual": "500",
+      "Outcome": "INFO",
+      "Note": "planned for M2 (D3): not built yet, so this is today's behaviour"
+    },
+    {
+      "Id": "EVT-U2.3",
+      "Name": "a rename of a tier that has sales: nothing changed",
+      "Expected": "state identical to before",
+      "Actual": "identical",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-U2.3b",
+      "Name": "a rename of a tier that has sales: answered with 409",
+      "Expected": "409",
+      "Actual": "500",
+      "Outcome": "INFO",
+      "Note": "planned for M2 (D3): not built yet, so this is today's behaviour"
+    },
+    {
+      "Id": "EVT-U2.4",
+      "Name": "a price change on a tier with no sales is applied exactly",
+      "Expected": "200 and 720000 kobo",
+      "Actual": "200 and 720000 kobo",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-U3.1",
+      "Name": "a tier with no sales can be removed",
+      "Expected": "200, only General Admission left",
+      "Actual": "200, tiers: General Admission",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-U3.2",
+      "Name": "removing a tier that has sales: nothing changed",
+      "Expected": "state identical to before",
+      "Actual": "identical",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-U3.2b",
+      "Name": "removing a tier that has sales: answered with 409",
+      "Expected": "409",
+      "Actual": "500",
+      "Outcome": "INFO",
+      "Note": "planned for M2 (D6): not built yet, so this is today's behaviour"
+    },
+    {
+      "Id": "EVT-U3.3",
+      "Name": "an empty tier list is refused and the tiers stay",
+      "Expected": "4xx and tiers unchanged",
+      "Actual": "200; tiers ",
+      "Outcome": "INFO",
+      "Note": "planned for M2 (D6): not built yet, so this is today's behaviour"
+    },
+    {
+      "Id": "EVT-U4.1",
+      "Name": "an empty title is refused and nothing changes",
+      "Expected": "4xx and state unchanged",
+      "Actual": "500; unchanged",
+      "Outcome": "INFO",
+      "Note": "planned for M2 (D3): not built yet, so this is today's behaviour"
+    },
+    {
+      "Id": "EVT-U4.2",
+      "Name": "a title over 120 characters is refused and nothing changes",
+      "Expected": "4xx and state unchanged",
+      "Actual": "200; CHANGED",
+      "Outcome": "INFO",
+      "Note": "planned for M2 (D3): not built yet, so this is today's behaviour"
+    },
+    {
+      "Id": "EVT-U4.3",
+      "Name": "an end date before the start date is refused and nothing changes",
+      "Expected": "4xx and state unchanged",
+      "Actual": "500; unchanged",
+      "Outcome": "INFO",
+      "Note": "planned for M2 (D3): not built yet, so this is today's behaviour"
+    },
+    {
+      "Id": "EVT-U4.4",
+      "Name": "a negative tier price is refused and nothing changes",
+      "Expected": "4xx and state unchanged",
+      "Actual": "500; unchanged",
+      "Outcome": "INFO",
+      "Note": "planned for M2 (D3): not built yet, so this is today's behaviour"
+    },
+    {
+      "Id": "EVT-U4.5",
+      "Name": "a tier capacity of 0 is refused and nothing changes",
+      "Expected": "4xx and state unchanged",
+      "Actual": "500; unchanged",
+      "Outcome": "INFO",
+      "Note": "planned for M2 (D3): not built yet, so this is today's behaviour"
+    },
+    {
+      "Id": "EVT-U5.1",
+      "Name": "a new description is saved",
+      "Expected": "EVT-U5 description saved",
+      "Actual": "200; EVT-U5 description saved",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-U5.2",
+      "Name": "a partial update changes only what it names (title) and leaves dates, description and tiers alone",
+      "Expected": "200; title changed; the rest identical",
+      "Actual": "200; title=True; rest identical=True",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-U5.3",
+      "Name": "a rename keeps the slug (shared links keep working)",
+      "Expected": "same slug",
+      "Actual": "was 'audit-evt-upd-good-5e94dcb9-5e9e86', now 'audit-evt-upd-good-5e94dcb9-5e9e86'",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-U5.4",
+      "Name": "new dates with a +01:00 offset are stored as the same instants in UTC (19:00+01:00 = 18:00Z)",
+      "Expected": "2027-02-09T18:00:00",
+      "Actual": "200; 2027-02-09T18:00:00",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-U5.5",
+      "Name": "an update without If-Match is refused (version required)",
+      "Expected": "428",
+      "Actual": "200",
+      "Outcome": "INFO",
+      "Note": "planned for M2 (D9): not built yet, so this is today's behaviour"
+    },
+    {
+      "Id": "EVT-U2.5",
+      "Name": "saving an event again with no price change keeps every price to the kobo",
+      "Expected": "200; 1999 and 113 kobo",
+      "Actual": "400; 1999 and 113 kobo",
+      "Outcome": "INFO",
+      "Note": "planned for M2 (EV-N8): not built yet, so this is today's behaviour"
+    },
+    {
+      "Id": "EVT-A5.1",
+      "Name": "another organizer's update changes nothing",
+      "Expected": "state identical to before",
+      "Actual": "identical",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-A5.2",
+      "Name": "another organizer's update is answered with 404 (the event is invisible to them)",
+      "Expected": "404",
+      "Actual": "404",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-A5.3",
+      "Name": "the answer to another organizer's update does not reveal that the event exists",
+      "Expected": "no ownership wording in the body",
+      "Actual": "clean",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-A5.4",
+      "Name": "another organizer's delete changes nothing",
+      "Expected": "state identical to before",
+      "Actual": "identical",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-A5.5",
+      "Name": "another organizer's delete is answered with 404",
+      "Expected": "404",
+      "Actual": "404",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-A5.6",
+      "Name": "the owner view of an event is 404 for another organizer",
+      "Expected": "404",
+      "Actual": "404",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-A5.7",
+      "Name": "a published event is still visible on the public page to anyone",
+      "Expected": "200",
+      "Actual": "200",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-A5.8",
+      "Name": "an update without a session is refused",
+      "Expected": "401",
+      "Actual": "401",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-A5.9",
+      "Name": "an update with a session but no CSRF token is refused",
+      "Expected": "403",
+      "Actual": "403",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-A5.10",
+      "Name": "a delete without a session is refused",
+      "Expected": "401",
+      "Actual": "401",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-A5.11",
+      "Name": "after all of that the event is exactly as the owner left it",
+      "Expected": "state identical to the start",
+      "Actual": "identical",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-A5.12",
+      "Name": "the owner can still update the event",
+      "Expected": "200",
+      "Actual": "200",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-D1.1",
+      "Name": "the owner can delete an event that has no sales",
+      "Expected": "2xx and is_deleted = true",
+      "Actual": "200; deleted=True",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-D1.2",
+      "Name": "a delete answers 204 with no body",
+      "Expected": "204",
+      "Actual": "200",
+      "Outcome": "INFO",
+      "Note": "planned for M2 (contract section 8): not built yet, so this is today's behaviour"
+    },
+    {
+      "Id": "EVT-D1.3",
+      "Name": "a deleted event is no longer on the public page",
+      "Expected": "404",
+      "Actual": "404",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-D1.4",
+      "Name": "a deleted event cannot be edited",
+      "Expected": "state identical to before",
+      "Actual": "identical",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-D1.4b",
+      "Name": "editing a deleted event is answered with 404, not a 500",
+      "Expected": "404",
+      "Actual": "404",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-D1.5",
+      "Name": "deleting twice is answered with 404",
+      "Expected": "404",
+      "Actual": "404",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-D1.6",
+      "Name": "deleting an event that does not exist is answered with 404, not a 500",
+      "Expected": "404",
+      "Actual": "404",
+      "Outcome": "PASS",
+      "Note": ""
+    },
+    {
+      "Id": "EVT-D2.0",
+      "Name": "deleting an event that has paid or reserved orders",
+      "Expected": "refused with 409 EVENT_HAS_SALES",
+      "Actual": "not tested yet",
+      "Outcome": "INFO",
+      "Note": "Needs order fixtures; added with the lifecycle work (M3). Until then check by hand: buy a ticket in the rig, then delete the event."
+    }
+  ]
+}

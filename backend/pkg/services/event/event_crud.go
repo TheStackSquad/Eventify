@@ -25,17 +25,14 @@ func (s *eventService) CreateEvent(
 		Msg("Service: Starting CreateEvent process")
 
 	// Every problem is collected so the client can show them all at once; nothing is written until the request is valid.
-	problems := eventFieldErrors(event)
-	for field, problem := range tierFieldErrors(tiers) {
-		problems[field] = problem
-	}
+	problems := createFieldErrors(event, tiers)
 	if len(problems) > 0 {
 		return &InvalidFieldsError{Fields: problems}
 	}
 
 
 	// Generate slug from title
-	event.EventSlug = models.ToNullString(utils.GenerateSlug(event.EventTitle))
+	event.EventSlug = models.ToNullString(newEventSlug(event.EventTitle))
 
 
 	// Begin transaction
@@ -273,8 +270,7 @@ func (s *eventService) applyUpdatesToModel(m *models.Event, u *EventUpdateDTO) *
     // 1. Logic for Fields that trigger Side Effects
     if u.EventTitle != nil {
         m.EventTitle = *u.EventTitle
-        // Slugs use NullString in DB, so we use your helper
-        m.EventSlug = models.ToNullString(utils.GenerateSlug(*u.EventTitle))
+        // The slug is created once, at creation, and never regenerated, so shared links keep working.
     }
 
     // 2. Logic for Standard Pointers (Direct Assignment)
@@ -312,4 +308,17 @@ func (s *eventService) applyUpdatesToModel(m *models.Event, u *EventUpdateDTO) *
     }
 
     return m
+}
+
+// newEventSlug makes the slug once, at creation: the title's slug plus a random 6-character suffix, so two events with the
+// same title never collide. It is never regenerated when the title changes, so shared links keep working.
+func newEventSlug(title string) string {
+	base := utils.GenerateSlug(title)
+	if base == "" {
+		base = "event"
+	}
+	if len(base) > 240 {
+		base = base[:240]
+	}
+	return fmt.Sprintf("%s-%s", base, uuid.New().String()[:6])
 }
