@@ -54,6 +54,40 @@ func TestRespondEventError(t *testing.T) {
 	}
 }
 
+func TestConflictAnswers(t *testing.T) {
+	status, body, _ := answer(t, &serviceevent.FieldLockedError{Fields: map[string]string{"tickets[0].price": "The price can't change once tickets are sold or reserved."}}, "")
+	if status != 409 || body["code"] != "FIELD_LOCKED" || body["errors"].(map[string]interface{})["tickets[0].price"] == nil {
+		t.Errorf("field locked: %d %v", status, body)
+	}
+	status, body, _ = answer(t, &serviceevent.TierHasSalesError{TierName: "General"}, "")
+	if status != 409 || body["code"] != "TIER_HAS_SALES" {
+		t.Errorf("tier has sales: %d %v", status, body)
+	}
+	if _, has := body["error"]; has {
+		t.Error("no error key")
+	}
+}
+
+func TestParseIfMatch(t *testing.T) {
+	cases := map[string]int32{"3": 3, `"3"`: 3, `W/"12"`: 12, " 7 ": 7}
+	for in, want := range cases {
+		got, err := parseIfMatch(in)
+		if err != nil || got == nil || *got != want {
+			t.Errorf("%q: got %v %v, want %d", in, got, err, want)
+		}
+	}
+	for _, in := range []string{"", "*"} {
+		if got, err := parseIfMatch(in); got != nil || err != nil {
+			t.Errorf("%q means no version given, got %v %v", in, got, err)
+		}
+	}
+	for _, in := range []string{"abc", "0", "-2", `"x"`, "99999999999"} {
+		if _, err := parseIfMatch(in); err == nil {
+			t.Errorf("%q must be refused", in)
+		}
+	}
+}
+
 func TestUnexpectedErrorShowsNoDetail(t *testing.T) {
 	status, body, _ := answer(t, errors.New(`pq: duplicate key value violates unique constraint "events_event_slug_key"`), "")
 	if status != 500 || body["code"] != "SAVE_FAILED" || body["message"] != "Failed to update event" {
@@ -88,6 +122,20 @@ func TestJSONPathFromNamespace(t *testing.T) {
 		"EventCreateRequest.EventImageURL":           "eventImage",
 		"EventCreateRequest.TicketTiers[0].TierName": "ticketTiers[0].tierName",
 		"EventCreateRequest.TicketTiers[2].Quantity": "ticketTiers[2].quantity",
+	}
+	for in, want := range cases {
+		if got := jsonPathFromNamespace(in); got != want {
+			t.Errorf("%s: got %s, want %s", in, got, want)
+		}
+	}
+}
+
+func TestUpdateBindingNamesAreTheUpdateRequestsOwn(t *testing.T) {
+	cases := map[string]string{
+		"EventUpdateDTO.EventDescription": "description",
+		"EventUpdateDTO.EventImageURL":    "imageUrl",
+		"EventUpdateDTO.Tickets[0].Name":  "tickets[0].name",
+		"EventUpdateDTO.StartDate":        "startDate",
 	}
 	for in, want := range cases {
 		if got := jsonPathFromNamespace(in); got != want {

@@ -147,10 +147,17 @@ func tierFieldErrors(tiers []models.TicketTier) map[string]string {
 	}
 
 	total := int64(0)
+	names := map[string]bool{}
 	for i, t := range tiers {
 		path := func(field string) string { return fmt.Sprintf("ticketTiers[%d].%s", i, field) }
 		if p := lengthProblem("Tier name", t.Name, 1, TierNameMax); p != "" {
 			problems[path("tierName")] = p
+		} else {
+			key := strings.ToLower(strings.TrimSpace(t.Name))
+			if names[key] {
+				problems[path("tierName")] = "Two tiers can't have the same name."
+			}
+			names[key] = true
 		}
 		if t.Description != nil && runeLen(*t.Description) > TierDescriptionMax {
 			problems[path("description")] = fmt.Sprintf("Tier description can be at most %d characters.", TierDescriptionMax)

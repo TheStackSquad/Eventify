@@ -4,6 +4,8 @@ package event
 
 import (
 	"context"
+	"fmt"
+	"errors"
 	"math"
 	"net/http"
 	"time"
@@ -11,7 +13,6 @@ import (
 
 	//"github.com/eventify/backend/pkg/models"
 	serviceevent "github.com/eventify/backend/pkg/services/event"
-	"github.com/eventify/backend/pkg/utils"
 
 	"github.com/gin-gonic/gin"
 	"github.com/rs/zerolog/log"
@@ -95,94 +96,61 @@ func (h *EventHandler) GetEventByID(c *gin.Context) {
 }
 
 func (h *EventHandler) UpdateEvent(c *gin.Context) {
-	// 1. Extract organizer ID
 	// E2: the organizer is the logged-in user (this was a hardcoded id)
 	organizerID, err := extractUserID(c)
 	if err != nil {
 		c.JSON(http.StatusUnauthorized, gin.H{"message": "Authentication required"})
 		return
 	}
-	
-	// 2. Parse event ID
+
 	eventID, err := parseEventID(c)
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"message": "Invalid event ID"})
 		return
 	}
-	
-	// 3. Bind update payload
-	var updates serviceevent.EventUpdateDTO
-	if err := c.ShouldBindJSON(&updates); err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{
-			"message": "Invalid update data",
-			"errors":  utils.GetValidationErrors(err),
-		})
+
+	// The version the client last read. PATCH must send it. PUT may leave it out until M3; then the update is last-write-wins.
+	expected, err := parseIfMatch(c.GetHeader("If-Match"))
+	if err != nil {
+		writeEventError(c, http.StatusBadRequest, "INVALID_INPUT", "Invalid request data", map[string]string{"ifMatch": "Send the event's version number in the If-Match header."})
+		return
+	}
+	if expected == nil && c.Request.Method == http.MethodPatch {
+		writeEventError(c, http.StatusPreconditionRequired, "VERSION_REQUIRED", "Send the event's version in the If-Match header.", nil)
 		return
 	}
 
-	// ✅ DEFENSIVE LOGGING: Check if tickets were received
-	log.Info().
-		Str("event_id", eventID.String()).
-		Bool("tickets_is_nil", updates.Tickets == nil).
-		Int("tickets_count", len(updates.Tickets)).
-		Interface("payload_received", updates).
-		Msg("📥 Incoming Update Payload")
+	var updates serviceevent.EventUpdateDTO
+	if err := c.ShouldBindJSON(&updates); err != nil {
+		writeEventError(c, http.StatusBadRequest, "INVALID_INPUT", "Invalid update data", bindingFieldErrors(err))
+		return
+	}
+	updates.ExpectedVersion = expected
 
-	// ⚠️ CRITICAL WARNING: Alert if tickets are missing
-	if updates.Tickets == nil {
-		log.Warn().
-			Str("event_id", eventID.String()).
-			Msg("⚠️ WARNING: No tickets in update payload - ticket tiers will NOT be synced")
-	} else if len(updates.Tickets) == 0 {
-		log.Warn().
-			Str("event_id", eventID.String()).
-			Msg("⚠️ WARNING: Empty tickets array - all tiers may be deleted")
-	} else {
-		log.Info().
-			Str("event_id", eventID.String()).
-			Int("ticket_count", len(updates.Tickets)).
-			Msg("✅ Tickets present in payload - will sync tiers")
+	// Naira to kobo by rounding (a float cannot be truncated: 19.99 * 100 is 1998.9999999999998).
+	for i := range updates.Tickets {
+		updates.Tickets[i].PriceKobo = int64(math.Round(updates.Tickets[i].Price * 100))
+		// E1: the counters are owned by the database; ignore anything the client sent
+		updates.Tickets[i].Sold = 0
+		updates.Tickets[i].Available = 0
 	}
 
-	// 4. Convert price from Naira to Kobo
-	if updates.Tickets != nil {
-		for i := range updates.Tickets {
-			updates.Tickets[i].PriceKobo = int64(math.Round(updates.Tickets[i].Price * 100))
-			// E1: the counters are owned by the database; ignore anything the client sent
-			updates.Tickets[i].Sold = 0
-			updates.Tickets[i].Available = 0
-			
-			log.Debug().
-				Int("tier_index", i).
-				Str("tier_name", updates.Tickets[i].Name).
-				Float64("price_naira", updates.Tickets[i].Price).
-				Int64("price_kobo", updates.Tickets[i].PriceKobo).
-				Msg("💰 Converting ticket price")
-		}
-	}
-	
-	log.Debug().
-		Str("event_id", eventID.String()).
-		Str("organizer_id", organizerID.String()).
-		Msg("Updating event")
-	
-	// 5. Call service
 	ctx, cancel := context.WithTimeout(c.Request.Context(), 10*time.Second)
 	defer cancel()
-	
+
 	updatedEvent, err := h.eventService.UpdateEvent(ctx, eventID, organizerID, &updates)
 	if err != nil {
-		log.Error().Err(err).Msg("Failed to update event")
-		
+		log.Error().Err(err).Str("event_id", eventID.String()).Msg("Failed to update event")
+		var conflict *serviceevent.VersionConflictError
+		if errors.As(err, &conflict) {
+			h.respondVersionConflict(c, eventID, organizerID, conflict.Current)
+			return
+		}
 		respondEventError(c, err, "SAVE_FAILED", "Failed to update event")
 		return
 	}
-	
-	// 6. Success response
-	log.Info().
-		Str("event_id", eventID.String()).
-		Msg("✅ Event updated successfully")
-	
+
+	c.Header("ETag", fmt.Sprintf(`"%d"`, updatedEvent.Version))
 	c.JSON(http.StatusOK, gin.H{
 		"message": "Event updated successfully",
 		"event":   updatedEvent,

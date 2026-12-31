@@ -7,12 +7,15 @@
 package event
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
 	"regexp"
+	"strconv"
 	"strings"
+	"time"
 
 	serviceevent "github.com/eventify/backend/pkg/services/event"
 	"github.com/eventify/backend/pkg/utils"
@@ -50,6 +53,8 @@ func respondEventError(c *gin.Context, err error, fallbackCode, fallbackMessage 
 	var invalid *serviceevent.InvalidFieldsError
 	var gone *serviceevent.EventNotFoundError
 	var sales *serviceevent.EventHasSalesError
+	var locked *serviceevent.FieldLockedError
+	var tierSales *serviceevent.TierHasSalesError
 	var appErr *utils.AppError
 
 	switch {
@@ -59,6 +64,10 @@ func respondEventError(c *gin.Context, err error, fallbackCode, fallbackMessage 
 		writeEventError(c, http.StatusNotFound, "EVENT_NOT_FOUND", "Event not found", nil)
 	case errors.As(err, &sales):
 		writeEventError(c, http.StatusConflict, "EVENT_HAS_SALES", "This event already has ticket sales, so it can't be deleted. Cancel it instead.", nil)
+	case errors.As(err, &locked):
+		writeEventError(c, http.StatusConflict, "FIELD_LOCKED", "Some of these changes aren't allowed because tickets are already sold or reserved.", locked.Fields)
+	case errors.As(err, &tierSales):
+		writeEventError(c, http.StatusConflict, "TIER_HAS_SALES", "A ticket tier that already has sales can't be removed.", nil)
 	case errors.As(err, &appErr):
 		// Existing behaviour: the status and message the application error carries (the code is added from the message).
 		writeEventError(c, appErr.HTTPStatus(), "", appErr.Message, nil)
@@ -68,12 +77,18 @@ func respondEventError(c *gin.Context, err error, fallbackCode, fallbackMessage 
 }
 
 // bindingJSONNames lists the request fields whose JSON name is not just the Go name with a lower-case first letter.
+// The update request (EventUpdateDTO) still uses its older names, so it has its own list.
 var bindingJSONNames = map[string]string{"EventImageURL": "eventImage"}
+var updateBindingJSONNames = map[string]string{"EventImageURL": "imageUrl", "EventDescription": "description"}
 
 // jsonPathFromNamespace turns "EventCreateRequest.TicketTiers[0].TierName" into "ticketTiers[0].tierName".
 func jsonPathFromNamespace(ns string) string {
 	parts := strings.Split(ns, ".")
+	names := bindingJSONNames
 	if len(parts) > 1 {
+		if parts[0] == "EventUpdateDTO" {
+			names = updateBindingJSONNames
+		}
 		parts = parts[1:] // drop the struct's own name
 	}
 	out := make([]string, 0, len(parts))
@@ -82,7 +97,7 @@ func jsonPathFromNamespace(ns string) string {
 		if i := strings.Index(part, "["); i >= 0 {
 			name, index = part[:i], part[i:]
 		}
-		if mapped, ok := bindingJSONNames[name]; ok {
+		if mapped, ok := names[name]; ok {
 			name = mapped
 		} else if name != "" {
 			name = strings.ToLower(name[:1]) + name[1:]
@@ -124,4 +139,38 @@ func bindingFieldErrors(err error) map[string]string {
 		return map[string]string{typeErr.Field: "This value has the wrong type."}
 	}
 	return nil
+}
+
+// parseIfMatch reads the If-Match header: the event version the client last read, as 7 or "7" (a weak W/ prefix is tolerated).
+// An empty header or * means "no version given" and returns nil.
+func parseIfMatch(header string) (*int32, error) {
+	h := strings.TrimSpace(header)
+	if h == "" || h == "*" {
+		return nil, nil
+	}
+	h = strings.Trim(strings.TrimPrefix(h, "W/"), `"`)
+	n, err := strconv.ParseInt(h, 10, 32)
+	if err != nil || n < 1 {
+		return nil, errors.New("If-Match must be the event's version number")
+	}
+	v := int32(n)
+	return &v, nil
+}
+
+// respondVersionConflict answers 412: the event changed since the client read it. The body carries the version now and the
+// current event, so a client that lost a response can see whether its own change already landed.
+func (h *EventHandler) respondVersionConflict(c *gin.Context, eventID, organizerID uuid.UUID, current int32) {
+	body := gin.H{
+		"code":           "VERSION_CONFLICT",
+		"message":        "This event was changed by someone else. Reload it and try again.",
+		"requestId":      requestIDFor(c),
+		"currentVersion": current,
+	}
+	ctx, cancel := context.WithTimeout(c.Request.Context(), 5*time.Second)
+	defer cancel()
+	if event, err := h.eventService.GetEventByID(ctx, eventID, &organizerID); err == nil && event != nil {
+		body["event"] = event
+	}
+	c.Header("ETag", fmt.Sprintf(`"%d"`, current))
+	c.JSON(http.StatusPreconditionFailed, body)
 }

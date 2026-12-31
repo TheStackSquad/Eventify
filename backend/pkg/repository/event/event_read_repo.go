@@ -33,7 +33,7 @@ func (r *postgresEventRepository) GetEventByID(
 			e.category, e.event_type, e.event_image_url, e.venue_name, e.venue_address,
 			e.city, e.state, e.country, e.virtual_platform, e.meeting_link,
 			e.start_date, e.end_date, e.max_attendees, e.paystack_subaccount_code,
-			e.tags, e.is_deleted, e.deleted_at, e.created_at, e.updated_at,
+			e.tags, e.is_deleted, e.deleted_at, e.created_at, e.updated_at, e.version,
 			COALESCE(
 				json_agg(
 					json_build_object(
@@ -66,6 +66,7 @@ func (r *postgresEventRepository) GetEventByID(
 		&event.StartDate, &event.EndDate, &event.MaxAttendees,
 		&event.PaystackSubaccountCode, &tags, &event.IsDeleted,
 		&event.DeletedAt, &event.CreatedAt, &event.UpdatedAt,
+		&event.Version,
 		&ticketTiersJSON,
 	)
 

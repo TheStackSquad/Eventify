@@ -4,7 +4,6 @@ package event
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"time"
 
@@ -166,65 +165,7 @@ func (s *eventService) GetEventsByOrganizer(
 	return s.eventRepo.GetEventsByOrganizer(ctx, organizerID, includeDeleted)
 }
 
-func (s *eventService) UpdateEvent(
-	ctx context.Context,
-	eventID, organizerID uuid.UUID,
-	updates *EventUpdateDTO,
-) (*models.Event, error) {
-	existing, err := s.GetEventByID(ctx, eventID, &organizerID)
-	if err != nil {
-		if looksLikeNotFound(err) {
-			return nil, &EventNotFoundError{Cause: err}
-		}
-		return nil, fmt.Errorf("failed to load event: %w", err)
-	}
-
-	// A stranger, a deleted event and a missing event look the same to the caller: all three are a 404.
-	if existing.OrganizerID != organizerID || existing.IsDeleted {
-		return nil, &EventNotFoundError{}
-	}
-
-	tx, err := s.db.BeginTxx(ctx, nil)
-	if err != nil {
-		return nil, fmt.Errorf("failed to start transaction: %w", err)
-	}
-	defer tx.Rollback()
-
-	// 1. Business Rule: Guard against modification of tiers with existing sales
-	if updates.Tickets != nil {
-		for _, updatedTier := range updates.Tickets {
-			for _, existingTier := range existing.TicketTiers {
-				// If IDs match and sales exist, check if sensitive fields are being changed
-				if updatedTier.ID == existingTier.ID && existingTier.Sold > 0 {
-					if updatedTier.PriceKobo != existingTier.PriceKobo || updatedTier.Name != existingTier.Name {
-						return nil, errors.New("cannot change price or name of a ticket tier that has already started selling")
-					}
-				}
-			}
-		}
-	}
-
-	// 2. Apply updates (Slug generation happens inside applyUpdatesToModel)
-	updatedModel := s.applyUpdatesToModel(existing, updates)
-	updatedModel.UpdatedAt = time.Now()
-
-	if err := s.eventRepo.UpdateEvent(ctx, tx, updatedModel); err != nil {
-		return nil, fmt.Errorf("failed to update event record: %w", err)
-	}
-
-	// 3. Sync Tiers (Note: We removed the *100 loop because it's now in the handler/DTO mapping)
-	if updates.Tickets != nil {
-		if err := s.eventRepo.SyncTicketTiers(ctx, tx, eventID, updates.Tickets); err != nil {
-			return nil, fmt.Errorf("failed to sync ticket tiers: %w", err)
-		}
-	}
-
-	if err := tx.Commit(); err != nil {
-		return nil, fmt.Errorf("failed to commit update: %w", err)
-	}
-
-	return s.eventRepo.GetEventByID(ctx, eventID, nil)
-}
+// UpdateEvent lives in event_update.go.
 
 // SoftDeleteEvent marks an event as deleted if no tickets have been sold
 func (s *eventService) SoftDeleteEvent(

@@ -41,6 +41,7 @@ type Event struct {
 	DeletedAt              *time.Time     `json:"deletedAt" db:"deleted_at"`
 	CreatedAt              time.Time      `json:"createdAt" db:"created_at"`
 	UpdatedAt              time.Time      `json:"updatedAt" db:"updated_at"`
+	Version                int32          `json:"version" db:"version"`
 	
 	// Relationships
 	TicketTiers []TicketTier `json:"tickets" db:"-"`

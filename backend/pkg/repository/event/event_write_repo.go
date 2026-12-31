@@ -247,8 +247,9 @@ func (r *postgresEventRepository) UpdateEvent(
 			max_attendees = $15,
 			tags = $16,
 			event_slug = $17,
-			updated_at = $18
-		WHERE id = $19 AND is_deleted = false
+			updated_at = $18,
+			version = version + 1
+		WHERE id = $19 AND is_deleted = false AND ($20::int = 0 OR version = $20::int)
 	`
 
 	result, err := tx.ExecContext(ctx, query,
@@ -271,6 +272,7 @@ func (r *postgresEventRepository) UpdateEvent(
 		event.EventSlug,
 		time.Now(),
 		event.ID,
+		event.Version,
 	)
 
 	if err != nil {

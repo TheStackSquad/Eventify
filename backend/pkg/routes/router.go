@@ -251,6 +251,7 @@ publicEvents.Use(middleware.RateLimit(utils.PublicLimiter))
 		protectedEvents.GET("/my-events", eventHandler.GetUserEvents)
 		protectedEvents.GET("/:eventId", eventHandler.GetEventByID)
 		protectedEvents.PUT("/:eventId", eventHandler.UpdateEvent)
+		protectedEvents.PATCH("/:eventId", eventHandler.UpdateEvent) // WIRING:evt PATCH needs If-Match
 		protectedEvents.DELETE("/:eventId", eventHandler.DeleteEvent)
 		protectedEvents.GET("/:eventId/analytics", analyticsHandler.FetchEventAnalytics)
 	}
@@ -415,8 +416,8 @@ func corsConfig() gin.HandlerFunc {
 	return cors.New(cors.Config{
 		AllowOrigins:     middleware.AllowedOrigins(), // CORS_ALLOWED_ORIGINS, comma separated; the old pair when unset
 		AllowMethods:     []string{"GET", "POST", "PUT", "HEAD", "PATCH", "DELETE", "OPTIONS"},
-		AllowHeaders:     []string{"Origin", "Content-Type", "Authorization", "X-CSRF-Token", "Idempotency-Key"}, // WIRING:ord
-		ExposeHeaders:    []string{"Content-Length", "X-CSRF-Token", "Retry-After", "Idempotent-Replay"}, // WIRING:ord
+		AllowHeaders:     []string{"If-Match", "Origin", "Content-Type", "Authorization", "X-CSRF-Token", "Idempotency-Key"}, // WIRING:ord
+		ExposeHeaders:    []string{"ETag", "X-Request-Id", "Content-Length", "X-CSRF-Token", "Retry-After", "Idempotent-Replay"}, // WIRING:ord
 		AllowCredentials: true,
 		MaxAge:           12 * time.Hour,
 	})

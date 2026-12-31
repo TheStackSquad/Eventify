@@ -23,14 +23,15 @@ Canonical ids are Delegate A's (E, S, D, U, T), written `EV-E1` and so on in rep
 | F515 | maxAttendees was never checked against the tier capacity | EVT-C9.11 | patch `evt-m2a` |
 | F517 | Cover image URL not validated | EVT-C10.1, C10.2 | patch `evt-m2a` (https, or http on localhost, within 255 characters) |
 | Envelope | Field errors keyed by Go names; no requestId on binding errors | EVT-C11.1, C11.3 | patch `evt-m2a` for create; update next |
-| D6 | An empty tier list deletes every unsold tier; removing a tier with sales is a 500 | EVT-U3.2b, U3.3 | open |
-| D3 (update) | An invalid update is a 500 instead of a 400; sales locks are 500s instead of 409 | EVT-U2.1b to U2.3b, U4.1 to U4.5 | open |
-| D9 | No version column; an update without `If-Match` is accepted | EVT-S5, EVT-U5.5 | open |
+| D6 | An empty tier list deletes every unsold tier; removing a tier with sales is a 500 | EVT-U3.2b, U3.3 | patch `evt-m2b` |
+| D3 (update) | An invalid update is a 500 instead of a 400; sales locks are 500s instead of 409 | EVT-U2.1b to U2.3b, U4.1 to U4.5 | patch `evt-m2b` |
+| D9 | No version column; an update without `If-Match` is accepted | EVT-S5, EVT-V1.1 to V1.6, V1.9 | patch `evt-m2b` (PATCH requires the version; PUT keeps it optional until M3) |
+| EV-N9 | A tier id that is not the event's is accepted and inserted | EVT-V1.7 | patch `evt-m2b` |
 | D7 | No create idempotency | EVT-C12.1 | open |
 | E3 | The legacy `tickets` key is not accepted | EVT-C13.1 | open |
 | D11 | An update cannot tell an absent field from an explicit null (nothing can be cleared) | (check to come) | open |
 | - | A delete answers 200, the contract says 204 | EVT-D1.2 | open (lockstep with the frontend) |
-| EV-N2 | A tier name is not unique within an event | EVT-S4 | open |
+| EV-N2 | A tier name is not unique within an event | EVT-S4, EVT-V1.8 | patch `evt-m2b` (checked in the service; the unique index comes later) |
 
 ## Milestone M3
 | Id | Finding | Check | Status |

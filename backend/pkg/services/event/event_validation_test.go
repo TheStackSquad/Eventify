@@ -55,7 +55,12 @@ func TestEventFieldErrors(t *testing.T) {
 		{"virtual without link", func(e *models.Event) { e.EventType = models.TypeVirtual; e.MeetingLink = nil }, "meetingLink"},
 		{"virtual with http link", func(e *models.Event) { e.EventType = models.TypeVirtual; e.MeetingLink = strp("http://zoom.us/j/1") }, "meetingLink"},
 		{"attendees zero", func(e *models.Event) { z := int32(0); e.MaxAttendees = &z }, "maxAttendees"},
-		{"too many tags", func(e *models.Event) { e.Tags = make([]string, TagsMax+1); for i := range e.Tags { e.Tags[i] = "t" } }, "tags"},
+		{"too many tags", func(e *models.Event) {
+			e.Tags = make([]string, TagsMax+1)
+			for i := range e.Tags {
+				e.Tags[i] = "t"
+			}
+		}, "tags"},
 		{"empty tag", func(e *models.Event) { e.Tags = []string{"ok", " "} }, "tags[1]"},
 	}
 	for _, c := range cases {
@@ -120,6 +125,16 @@ func TestTierFieldErrors(t *testing.T) {
 	}
 	if _, ok := p["ticketTiers[0].price"]; ok {
 		t.Error("a free tier (price 0) is allowed")
+	}
+}
+
+func TestTierNamesMustBeDifferent(t *testing.T) {
+	p := tierFieldErrors([]models.TicketTier{{Name: "General", Capacity: 1}, {Name: "  general ", Capacity: 1}, {Name: "VIP", Capacity: 1}})
+	if _, ok := p["ticketTiers[1].tierName"]; !ok {
+		t.Fatalf("a repeated name (ignoring case and spaces) must be refused, got %v", p)
+	}
+	if _, ok := p["ticketTiers[0].tierName"]; ok {
+		t.Error("the first use of a name is fine")
 	}
 }
 

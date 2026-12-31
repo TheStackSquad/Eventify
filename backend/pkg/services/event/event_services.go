@@ -59,4 +59,5 @@ type EventUpdateDTO struct {
 	MaxAttendees     *int32              `json:"maxAttendees"`
 	Tickets          []models.TicketTier `json:"tickets"`
 	Tags             *[]string           `json:"tags"`
+	ExpectedVersion  *int32              `json:"-"`
 }
