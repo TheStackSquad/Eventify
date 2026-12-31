@@ -23,7 +23,7 @@ const LEGACY_FAILURE = {
  * Returns { source, totals, status, canPay, errorMessage, refetch }; totals keeps the shape the pages read today.
  */
 export function useCartTotals(items) {
-  const useServerQuote = process.env.NEXT_PUBLIC_USE_QUOTE === "1";
+  const useServerQuote = process.env.NEXT_PUBLIC_USE_QUOTE !== "0";
   const quote = useQuote(items, { enabled: useServerQuote });
 
   const legacy = useMemo(() => {

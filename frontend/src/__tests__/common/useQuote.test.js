@@ -172,6 +172,7 @@ describe("useQuote", () => {
 
 describe("useCartTotals", () => {
   it("with the flag off it keeps the existing in-browser totals and never asks the server", () => {
+    process.env.NEXT_PUBLIC_USE_QUOTE = "0";
     calculateCartTotals.mockReturnValue({
       ...EMPTY_TOTALS,
       finalTotal: 123,
@@ -190,6 +191,7 @@ describe("useCartTotals", () => {
   });
 
   it("with the flag off, a calculation failure is an error state that blocks payment", () => {
+    process.env.NEXT_PUBLIC_USE_QUOTE = "0";
     const log = jest.spyOn(console, "error").mockImplementation(() => {});
     calculateCartTotals.mockImplementation(() => {
       throw new Error("boom");
